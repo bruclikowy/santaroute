@@ -11,11 +11,13 @@ const UNDO_LIMIT = 40
 export const DRIVER_COLORS = ['#2563eb', '#c2410c', '#15803d', '#9333ea', '#be123c', '#0e7490', '#a16207', '#4338ca', '#db2777', '#065f46']
 
 export function defaultSettings(): Settings {
+  const envKey = (import.meta.env?.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? ''
   return {
-    provider: 'google',
+    // domyślnie darmowe mapy OpenStreetMap; Google tylko gdy jest klucz
+    provider: envKey ? 'google' : 'osm',
     // Opcjonalnie: klucz Google wbudowany przy budowaniu (VITE_GOOGLE_MAPS_API_KEY).
     // Taki klucz jest widoczny publicznie – MUSI mieć ograniczenie do adresu strony.
-    googleApiKey: (import.meta.env?.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? '',
+    googleApiKey: envKey,
     claudeApiKey: '',
     claudeModel: 'claude-opus-5-5',
     useTraffic: true,
@@ -54,6 +56,9 @@ export function hydrate(raw: unknown): AppState {
   const base = emptyState()
   if (!raw || typeof raw !== 'object') return base
   const r = raw as Partial<AppState>
+  const settings = { ...base.settings, ...(r.settings ?? {}) }
+  // Google bez klucza nie działa – przełącz na darmowe OpenStreetMap
+  if (settings.provider === 'google' && !settings.googleApiKey?.trim()) settings.provider = 'osm'
   return {
     ...base,
     ...r,
@@ -61,7 +66,7 @@ export function hydrate(raw: unknown): AppState {
     drivers: Array.isArray(r.drivers) ? r.drivers : [],
     visits: Array.isArray(r.visits) ? r.visits : [],
     plans: Array.isArray(r.plans) ? r.plans : [],
-    settings: { ...base.settings, ...(r.settings ?? {}) },
+    settings,
   }
 }
 

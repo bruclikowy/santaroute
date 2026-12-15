@@ -12,7 +12,7 @@ Cała aplikacja jest po polsku i działa w przeglądarce (komputer, tablet, tele
 
 1. [Jak to działa w skrócie](#jak-to-działa-w-skrócie)
 2. [Codzienna praca – krok po kroku](#codzienna-praca--krok-po-kroku)
-3. [Klucz Google Maps (zalecany)](#klucz-google-maps-zalecany)
+3. [Koszty – aplikacja jest darmowa](#koszty--aplikacja-jest-darmowa)
 4. [Odczyt screenshotów rezerwacji](#odczyt-screenshotów-rezerwacji)
 5. [Gdzie są dane i jak je przekazać innej osobie](#gdzie-są-dane-i-jak-je-przekazać-innej-osobie)
 6. [Uruchomienie u siebie i wdrożenie na GitHub Pages](#uruchomienie-u-siebie-i-wdrożenie-na-github-pages)
@@ -65,29 +65,39 @@ Każdą zmianę można cofnąć przyciskiem **Cofnij** w prawym górnym rogu.
 
 ---
 
-## Klucz Google Maps (zalecany)
+## Koszty – aplikacja jest darmowa
 
-Bez klucza aplikacja może korzystać z darmowych map **OpenStreetMap** (wybór w **Ustawieniach**),
-ale Google Maps lepiej znajduje adresy i – dla przyszłych dni – uwzględnia prognozę korków.
+Domyślnie wszystko działa **za 0 zł, bez kart i bez kont**:
 
-Jak zdobyć klucz (ok. 10 minut, potrzebne konto Google z podpiętą kartą; przy kilku Mikołajach
-koszt zwykle mieści się w darmowym limicie Google):
+| Element | Koszt |
+|---|---|
+| Strona na GitHub Pages | darmowa |
+| Mapy, adresy i trasy – OpenStreetMap (OSRM, Nominatim) | darmowe, bez klucza |
+| Linki „Otwórz trasę w Google Maps” dla Mikołajów | darmowe (zwykłe linki, bez klucza) |
+| Odczyt screenshotów – przez rozmowę z asystentem + import pliku | bez dodatkowych opłat |
 
-1. Wejdź na <https://console.cloud.google.com/> i utwórz projekt (np. „SantaRoute”).
-2. **APIs & Services → Library** – włącz trzy usługi:
-   **Maps JavaScript API**, **Geocoding API**, **Routes API**.
+Płatne, **opcjonalne** i domyślnie wyłączone:
+
+- **Google Maps w aplikacji** (korki, trochę lepsze adresy) – wymaga konta Google Cloud z podpiętą kartą.
+- **Klucz Claude w aplikacji** (odczyt screenshotów bezpośrednio w aplikacji) – płatny za każde użycie.
+
+Jeśli nie wpiszesz żadnego klucza, aplikacja nigdy nie skorzysta z płatnej usługi.
+
+Darmowe serwery OpenStreetMap mają limity uczciwego użycia. Przy kilkudziesięciu wizytach dziennie
+to wystarcza. Jeśli serwer chwilowo odmówi, odczekaj minutę i kliknij ponownie.
+
+<details>
+<summary>Opcjonalnie: klucz Google Maps (płatne konto, karta wymagana)</summary>
+
+1. Wejdź na <https://console.cloud.google.com/> i utwórz projekt (np. „SantaRoute”), podepnij konto rozliczeniowe.
+2. **APIs & Services → Library** – włącz: **Maps JavaScript API**, **Geocoding API**, **Routes API**.
 3. **APIs & Services → Credentials → Create credentials → API key.**
-4. Kliknij utworzony klucz i ustaw ograniczenia:
-   - **Application restrictions → Websites (HTTP referrers)** – dodaj adres swojej strony,
-     np. `https://twoj-login.github.io/*` (oraz `http://localhost:5173/*`, jeśli uruchamiasz lokalnie).
-   - **API restrictions → Restrict key** – zaznacz tylko trzy usługi z punktu 2.
-5. Skopiuj klucz i wklej go w aplikacji: **Ustawienia → Klucz Google Maps → Zapisz**.
+4. Ogranicz klucz: **Websites (HTTP referrers)** – adres strony (np. `https://bruclikowy.github.io/*`);
+   **API restrictions** – tylko trzy usługi z punktu 2. Warto też ustawić dzienne limity (Quotas).
+5. W aplikacji: **Ustawienia → Dostawca map: Google Maps → wklej klucz**.
 
-Klucz zostaje tylko w Twojej przeglądarce. Nie trafia do repozytorium ani do kopii zapasowej.
-
-> **Uwaga:** Działanie z kluczem Google zostało przygotowane zgodnie z dokumentacją Google,
-> ale nie było testowane na prawdziwym kluczu. Jeśli po wpisaniu klucza mapa jest pusta,
-> sprawdź w Google Cloud, czy wszystkie trzy usługi są włączone, a ograniczenie adresu pasuje do strony.
+Działanie z kluczem Google zostało przygotowane według dokumentacji Google, ale nie było testowane na prawdziwym kluczu.
+</details>
 
 ---
 
@@ -95,11 +105,11 @@ Klucz zostaje tylko w Twojej przeglądarce. Nie trafia do repozytorium ani do ko
 
 Są dwie drogi:
 
-**A. Bez klucza w aplikacji (domyślnie).**
+**A. Za darmo (domyślnie).**
 Wrzuć screenshoty do rozmowy z asystentem (Claude). Asystent odczyta dane i przygotuje plik
 `.json`. W aplikacji: **Wizyty → Dodaj z rezerwacji → Plik z wizytami** – wybierz ten plik.
 
-**B. Z kluczem Claude w aplikacji.**
+**B. Opcjonalnie, płatnie – klucz Claude w aplikacji.**
 **Ustawienia → Klucz Claude** (konto na <https://console.anthropic.com/>, płatne za użycie).
 Potem **Wizyty → Dodaj z rezerwacji → Screenshoty** – przeciągnij zrzuty ekranu.
 
@@ -232,7 +242,7 @@ połączeń i uczciwie pisze „najlepszy znaleziony”.
 - **Korki** – tylko z Google Maps i tylko dla **przyszłych** dni (Google prognozuje
   na podstawie historii). Dla OpenStreetMap czasy są standardowe, bez korków.
 - **Darmowe serwery OpenStreetMap** (OSRM, Nominatim) mają limity. Przy wielu zapytaniach naraz
-  mogą chwilowo odmawiać – aplikacja wtedy prosi o ponowienie. Do codziennej pracy zalecany jest Google.
+  mogą chwilowo odmawiać – aplikacja wtedy prosi o ponowienie.
 - **Paliwo i pieniądze** są liczone tylko, gdy podasz spalanie (w Ustawieniach lub na karcie
   Mikołaja) i cenę paliwa. To szacunki, nie pomiar.
 - **Dane w jednej przeglądarce** – patrz [przekazywanie danych](#gdzie-są-dane-i-jak-je-przekazać-innej-osobie).

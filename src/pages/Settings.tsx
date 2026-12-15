@@ -39,8 +39,8 @@ export default function SettingsPage() {
             <Field label="Dostawca map">
               {(id) => (
                 <Select id={id} value={st.provider} onChange={(e) => actions.updateSettings({ provider: e.target.value as 'google' | 'osm' })}>
-                  <option value="google">Google Maps (zalecane – korki, najlepsze adresy)</option>
-                  <option value="osm">OpenStreetMap (darmowe, bez korków)</option>
+                  <option value="osm">OpenStreetMap – całkowicie darmowe (zalecane)</option>
+                  <option value="google">Google Maps – wymaga konta Google z kartą (korki)</option>
                 </Select>
               )}
             </Field>
@@ -64,13 +64,13 @@ export default function SettingsPage() {
                 </label>
               </>
             )}
-            {st.provider === 'osm' && <Notice tone="info">OpenStreetMap używa publicznych, darmowych serwerów (OSRM, Nominatim). Czasy przejazdu nie uwzględniają korków, a sprawdzanie adresów jest wolniejsze (1 adres na sekundę).</Notice>}
+            {st.provider === 'osm' && <Notice tone="info" title="Całkowicie za darmo">OpenStreetMap nie wymaga konta, klucza ani karty. Czasy przejazdu są realne (po drogach), ale bez korków. Sprawdzanie adresów trwa ok. 1–3 sekund na adres. Linki „Otwórz trasę w Google Maps” dla Mikołajów działają też bez klucza i są darmowe.</Notice>}
           </div>
         </Card>
 
         <Card title={<span className="flex items-center gap-2"><KeyRound className="size-5" /> Odczyt screenshotów (AI)</span>}>
           <div className="space-y-5">
-            <Field label="Klucz Claude API (Anthropic)" hint="Bez klucza możesz importować wizyty z pliku CSV/JSON.">{(id) => <Secret id={id} value={st.claudeApiKey} onChange={(v) => actions.updateSettings({ claudeApiKey: v })} placeholder="sk-ant-…" />}</Field>
+            <Field label="Klucz Claude API (Anthropic)" hint="Płatne za każde użycie. Za darmo: wrzuć screenshoty do rozmowy z asystentem i zaimportuj gotowy plik CSV/JSON.">{(id) => <Secret id={id} value={st.claudeApiKey} onChange={(v) => actions.updateSettings({ claudeApiKey: v })} placeholder="sk-ant-…" />}</Field>
             <details className="rounded-xl border border-line bg-paper px-4 py-3 text-[0.93rem]">
               <summary className="cursor-pointer font-semibold">Jak zdobyć klucz Claude API?</summary>
               <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-2">
