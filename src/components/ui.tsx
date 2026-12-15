@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 // Wspólne, dostępne komponenty interfejsu (duże przyciski, czytelne etykiety, potwierdzenia).
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState, type ReactNode, type ButtonHTMLAttributes, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import clsx from 'clsx'
@@ -195,19 +196,22 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
     }
   }, [open, onClose])
   if (!open) return null
-  return (
-    <div className="anim-fade fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/40 p-4 pt-[6vh] backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={clsx('anim-rise w-full rounded-2xl bg-surface shadow-pop', wide ? 'max-w-4xl' : 'max-w-xl')}>
-        <div className="flex items-center justify-between border-b border-line px-6 py-4">
+  // Portal do <body>: okno zawsze zajmuje cały ekran, niezależnie od animacji strony
+  // (transform na przodku zmienia punkt odniesienia dla position: fixed).
+  return createPortal(
+    <div className="anim-fade fixed inset-0 z-[1000] flex items-start justify-center overflow-y-auto bg-ink/45 p-0 backdrop-blur-[2px] sm:p-6 sm:pt-[4vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={clsx('anim-rise flex max-h-full min-h-full w-full flex-col bg-surface shadow-pop sm:min-h-0 sm:max-h-[92vh] sm:rounded-2xl', wide ? 'sm:max-w-5xl' : 'sm:max-w-2xl')}>
+        <div className="flex shrink-0 items-center justify-between border-b border-line px-6 py-4">
           <h2 className="text-xl font-semibold">{title}</h2>
           <Button variant="ghost" size="sm" onClick={onClose} data-close icon={<X className="size-5" />}>
             Zamknij
           </Button>
         </div>
-        <div className="max-h-[70vh] overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <div className="flex flex-wrap justify-end gap-3 border-t border-line px-6 py-4">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        {footer && <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-line px-6 py-4">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 
