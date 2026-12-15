@@ -25,38 +25,6 @@ export default function SettingsPage() {
     <div className="anim-rise">
       <PageHeader title="Ustawienia" description="Zmiany zapisują się automatycznie w tej przeglądarce." />
       <div className="grid gap-6 xl:grid-cols-2">
-        <Card title={<span className="flex items-center gap-2"><Map className="size-5" /> Mapy i trasy</span>}>
-          <div className="space-y-5">
-            <Notice tone="info" title="Mapy OpenStreetMap – całkowicie za darmo">Aplikacja nie potrzebuje żadnych kluczy, kont ani karty. Czasy przejazdu są liczone po prawdziwych drogach, ale bez korków. Sprawdzanie adresów trwa ok. 1–3 sekund na adres. Linki „Otwórz trasę w Google Maps” dla Mikołajów to zwykłe darmowe linki.</Notice>
-          </div>
-        </Card>
-
-        <Card title={<span className="flex items-center gap-2"><Fuel className="size-5" /> Planowanie i koszty</span>}>
-          <div className="grid gap-5 md:grid-cols-2">
-            <Field label="Domyślny czas wizyty (min)">{(id) => <Input id={id} inputMode="numeric" value={st.defaultDuration} onChange={(e) => actions.updateSettings({ defaultDuration: Math.max(5, Number(e.target.value) || 30) })} />}</Field>
-            <Field label="Bufor na parkowanie i dojście (min)" hint="Doliczany przed każdą wizytą">{(id) => <Input id={id} inputMode="numeric" value={st.bufferMinutes} onChange={(e) => actions.updateSettings({ bufferMinutes: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} />}</Field>
-            <Field label="Cena paliwa (zł / litr)" hint="Potrzebna do wyliczenia oszczędności w złotówkach">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.fuelPrice ?? ''} placeholder="np. 6,29" onBlur={(e) => actions.updateSettings({ fuelPrice: num(e.target.value) })} />}</Field>
-            <Field label="Domyślne spalanie (l/100 km)" hint="Gdy Mikołaj nie ma podanego własnego">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.defaultConsumption ?? ''} placeholder="np. 7,5" onBlur={(e) => actions.updateSettings({ defaultConsumption: num(e.target.value) })} />}</Field>
-            <Field label="Domyślny tryb optymalizacji">{(id) => <Select id={id} value={st.defaultMode} onChange={(e) => actions.updateSettings({ defaultMode: e.target.value as OptimizationMode })}>{(Object.keys(MODES) as OptimizationMode[]).map((m) => <option key={m} value={m}>{MODES[m].label}</option>)}</Select>}</Field>
-            <div className="text-[0.95rem] text-ink-2"><div className="mb-1.5 font-semibold text-ink">Waluta i strefa czasowa</div>PLN · Europe/Warsaw</div>
-            <label className="flex items-start gap-3 md:col-span-2">
-              <input type="checkbox" className="mt-1 size-5" checked={st.autoReoptimize} onChange={(e) => actions.updateSettings({ autoReoptimize: e.target.checked })} />
-              <span><b>Przeliczaj trasy automatycznie po dodaniu lub zmianie wizyt</b><br /><span className="text-[0.92rem] text-ink-2">Gdy aktywny jest plan zoptymalizowany i dojdzie nowa wizyta, aplikacja sama przeliczy trasy i pokaże, kto dostał wizytę, kto zmienił trasę albo dlaczego wizyta się nie mieści.</span></span>
-            </label>
-            <Field label="Próg zmiany Mikołaja przy przeliczaniu (min)" hint="Wizyta przechodzi do innego Mikołaja tylko, gdy to skraca jazdę o więcej niż tyle minut. 0 = zawsze najkrótsze trasy.">{(id) => <Input id={id} inputMode="numeric" value={st.changePenaltyMin} onChange={(e) => actions.updateSettings({ changePenaltyMin: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} />}</Field>
-          </div>
-          <div className="mt-5">
-            <button className="font-semibold text-navy hover:underline" aria-expanded={adv} onClick={() => setAdv((x) => !x)}>{adv ? '▾' : '▸'} Ustawienia zaawansowane</button>
-            {adv && (
-              <div className="mt-3 grid gap-5 md:grid-cols-2">
-                <Field label="Liczba sąsiednich wizyt (bardzo duże plany)" hint="Więcej = dokładniej, ale więcej zapytań o trasy">{(id) => <Input id={id} inputMode="numeric" value={st.candidateNeighbors} onChange={(e) => actions.updateSettings({ candidateNeighbors: Math.max(4, Math.min(40, Number(e.target.value) || 12)) })} />}</Field>
-                <Field label="Emisja CO₂ (kg na litr paliwa)" hint="Benzyna ok. 2,3; diesel ok. 2,6">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.co2PerLiter} onBlur={(e) => actions.updateSettings({ co2PerLiter: num(e.target.value) ?? 2.3 })} />}</Field>
-                <div className="md:col-span-2"><Button onClick={() => { travelCache.clear(); toast({ tone: 'ok', text: 'Wyczyszczono zapamiętane czasy przejazdu.' }) }}>Wyczyść zapamiętane czasy przejazdu ({travelCache.size})</Button></div>
-              </div>
-            )}
-          </div>
-        </Card>
-
         <Card title={<span className="flex items-center gap-2"><Database className="size-5" /> Dane i kopie zapasowe</span>}>
           <div className="space-y-4">
             <Notice tone="info">Dane są zapisane w tej przeglądarce na tym komputerze. Aby przenieść je na inny komputer lub zabezpieczyć – zrób kopię zapasową i wczytaj ją tam.</Notice>
@@ -95,6 +63,38 @@ export default function SettingsPage() {
                 toast({ tone: 'info', text: 'Usunięto wszystkie dane.', action: { label: 'Cofnij', run: () => store.undo() } })
               }}>Usuń wszystkie dane</Button>
             </div>
+          </div>
+        </Card>
+
+        <Card title={<span className="flex items-center gap-2"><Fuel className="size-5" /> Planowanie i koszty</span>}>
+          <div className="grid gap-5 md:grid-cols-2">
+            <Field label="Domyślny czas wizyty (min)">{(id) => <Input id={id} inputMode="numeric" value={st.defaultDuration} onChange={(e) => actions.updateSettings({ defaultDuration: Math.max(5, Number(e.target.value) || 30) })} />}</Field>
+            <Field label="Bufor na parkowanie i dojście (min)" hint="Doliczany przed każdą wizytą">{(id) => <Input id={id} inputMode="numeric" value={st.bufferMinutes} onChange={(e) => actions.updateSettings({ bufferMinutes: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} />}</Field>
+            <Field label="Cena paliwa (zł / litr)" hint="Potrzebna do wyliczenia oszczędności w złotówkach">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.fuelPrice ?? ''} placeholder="np. 6,29" onBlur={(e) => actions.updateSettings({ fuelPrice: num(e.target.value) })} />}</Field>
+            <Field label="Domyślne spalanie (l/100 km)" hint="Gdy Mikołaj nie ma podanego własnego">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.defaultConsumption ?? ''} placeholder="np. 7,5" onBlur={(e) => actions.updateSettings({ defaultConsumption: num(e.target.value) })} />}</Field>
+            <Field label="Domyślny tryb optymalizacji">{(id) => <Select id={id} value={st.defaultMode} onChange={(e) => actions.updateSettings({ defaultMode: e.target.value as OptimizationMode })}>{(Object.keys(MODES) as OptimizationMode[]).map((m) => <option key={m} value={m}>{MODES[m].label}</option>)}</Select>}</Field>
+            <div className="text-[0.95rem] text-ink-2"><div className="mb-1.5 font-semibold text-ink">Waluta i strefa czasowa</div>PLN · Europe/Warsaw</div>
+            <label className="flex items-start gap-3 md:col-span-2">
+              <input type="checkbox" className="mt-1 size-5" checked={st.autoReoptimize} onChange={(e) => actions.updateSettings({ autoReoptimize: e.target.checked })} />
+              <span><b>Przeliczaj trasy automatycznie po dodaniu lub zmianie wizyt</b><br /><span className="text-[0.92rem] text-ink-2">Gdy aktywny jest plan zoptymalizowany i dojdzie nowa wizyta, aplikacja sama przeliczy trasy i pokaże, kto dostał wizytę, kto zmienił trasę albo dlaczego wizyta się nie mieści.</span></span>
+            </label>
+            <Field label="Próg zmiany Mikołaja przy przeliczaniu (min)" hint="Wizyta przechodzi do innego Mikołaja tylko, gdy to skraca jazdę o więcej niż tyle minut. 0 = zawsze najkrótsze trasy.">{(id) => <Input id={id} inputMode="numeric" value={st.changePenaltyMin} onChange={(e) => actions.updateSettings({ changePenaltyMin: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} />}</Field>
+          </div>
+          <div className="mt-5">
+            <button className="font-semibold text-navy hover:underline" aria-expanded={adv} onClick={() => setAdv((x) => !x)}>{adv ? '▾' : '▸'} Ustawienia zaawansowane</button>
+            {adv && (
+              <div className="mt-3 grid gap-5 md:grid-cols-2">
+                <Field label="Liczba sąsiednich wizyt (bardzo duże plany)" hint="Więcej = dokładniej, ale więcej zapytań o trasy">{(id) => <Input id={id} inputMode="numeric" value={st.candidateNeighbors} onChange={(e) => actions.updateSettings({ candidateNeighbors: Math.max(4, Math.min(40, Number(e.target.value) || 12)) })} />}</Field>
+                <Field label="Emisja CO₂ (kg na litr paliwa)" hint="Benzyna ok. 2,3; diesel ok. 2,6">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.co2PerLiter} onBlur={(e) => actions.updateSettings({ co2PerLiter: num(e.target.value) ?? 2.3 })} />}</Field>
+                <div className="md:col-span-2"><Button onClick={() => { travelCache.clear(); toast({ tone: 'ok', text: 'Wyczyszczono zapamiętane czasy przejazdu.' }) }}>Wyczyść zapamiętane czasy przejazdu ({travelCache.size})</Button></div>
+              </div>
+            )}
+          </div>
+        </Card>
+
+        <Card title={<span className="flex items-center gap-2"><Map className="size-5" /> Mapy i trasy</span>}>
+          <div className="space-y-5">
+            <Notice tone="info" title="Mapy OpenStreetMap – całkowicie za darmo">Aplikacja nie potrzebuje żadnych kluczy, kont ani karty. Czasy przejazdu są liczone po prawdziwych drogach, ale bez korków. Sprawdzanie adresów trwa ok. 1–3 sekund na adres. Linki „Otwórz trasę w Google Maps” dla Mikołajów to zwykłe darmowe linki.</Notice>
           </div>
         </Card>
       </div>

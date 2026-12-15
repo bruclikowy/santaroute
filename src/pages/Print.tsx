@@ -6,7 +6,7 @@ import type { RouteEval } from '../lib/routing/problem'
 import { planForDate, useAppState } from '../lib/store'
 import { usePlanEval } from '../hooks/usePlanEval'
 import { fmtDateLong, fmtDuration, fmtKm, fmtTime, plural } from '../lib/time'
-import { download, nodesToPdf, nodeToPng, safeFilename, visitsToCsv, backupJson } from '../lib/export/files'
+import { download, nodesToPdf, nodeToPng, safeFilename, visitsToCsv, routeToCsv, backupJson } from '../lib/export/files'
 import { googleNavLinks } from '../lib/navlinks'
 import { Button, Card, DriverDot, EmptyState, Notice, PageHeader, Select, useUi } from '../components/ui'
 
@@ -79,8 +79,17 @@ export default function PrintPage() {
                 Obrazek na WhatsApp
               </Button>
             )}
+            {who !== 'all' && (
+              <Button size="lg" icon={<Download className="size-5" />}
+                onClick={() => {
+                  const r = routes.find((x) => x.driverId === who)!
+                  download(`trasa-${safeFilename(nameOf(who))}-${s.currentDate}.csv`, routeToCsv(r, s.drivers.find((d) => d.id === who)!, s.visits, s.currentDate), 'text/csv;charset=utf-8')
+                }}>
+                Trasa do Excela (CSV)
+              </Button>
+            )}
           </div>
-          {who === 'all' && <p className="mt-3 text-sm text-muted">Aby zapisać obrazek do WhatsApp, wybierz jednego Mikołaja.</p>}
+          {who === 'all' && <p className="mt-3 text-sm text-muted">Aby zapisać trasę jednego Mikołaja (obrazek do WhatsApp albo Excel), wybierz go z listy.</p>}
         </Card>
         <div className="mt-6">{exports}</div>
         <h2 className="mt-8 mb-3 text-xl font-bold">Podgląd</h2>
