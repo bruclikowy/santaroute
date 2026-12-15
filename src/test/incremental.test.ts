@@ -112,3 +112,13 @@ describe('przeliczanie po nowych wizytach', () => {
     expect(st.settings.changePenaltyMin).toBe(3)
   })
 })
+
+describe('domyślny czas wizyty', () => {
+  it('nowe dane: 20 min; stare zapisane 30 min zmienia się raz na 20, potem zostaje wybór użytkownika', () => {
+    expect(emptyState().settings.defaultDuration).toBe(20)
+    const migrated = hydrate({ ...emptyState(), settings: { defaultDuration: 30 } })
+    expect(migrated.settings.defaultDuration).toBe(20)
+    const userChoice = hydrate({ ...emptyState(), settings: { ...migrated.settings, defaultDuration: 30 } })
+    expect(userChoice.settings.defaultDuration).toBe(30)
+  })
+})

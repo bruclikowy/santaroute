@@ -113,6 +113,8 @@ export type Settings = {
   fuelPrice?: number // PLN / l
   defaultConsumption?: number // l/100km
   defaultDuration: number
+  /** Wersja ustawień (do jednorazowych zmian wartości domyślnych). */
+  settingsRev?: number
   bufferMinutes: number // parkowanie + dojście
   defaultMode: OptimizationMode
   currency: 'PLN'

@@ -15,7 +15,7 @@ export function defaultSettings(): Settings {
     provider: 'osm', // darmowe OpenStreetMap, bez kluczy
     fuelPrice: undefined,
     defaultConsumption: undefined,
-    defaultDuration: 30,
+    defaultDuration: 20,
     bufferMinutes: 5,
     defaultMode: 'balanced',
     currency: 'PLN',
@@ -53,6 +53,12 @@ export function hydrate(raw: unknown): AppState {
   const settings = { ...base.settings, ...(r.settings ?? {}), provider: 'osm' as const }
   // pozostałości po starszej wersji (klucze API) – usuń z zapisanych danych
   for (const k of ['googleApiKey', 'claudeApiKey', 'claudeModel', 'useTraffic']) delete (settings as Record<string, unknown>)[k]
+  // jednorazowo: stary domyślny czas wizyty 30 min -> nowy domyślny 20 min
+  const s2 = settings as typeof settings & { settingsRev?: number }
+  if ((s2.settingsRev ?? 0) < 2) {
+    if (s2.defaultDuration === 30) s2.defaultDuration = 20
+    s2.settingsRev = 2
+  }
   const visits = Array.isArray(r.visits) ? r.visits : []
   // zapamiętany dzień bez żadnych wizyt -> wróć do 24 grudnia
   const currentDate = r.currentDate && visits.some((v) => v.date === r.currentDate) ? r.currentDate : base.currentDate

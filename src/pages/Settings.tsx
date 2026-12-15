@@ -68,7 +68,7 @@ export default function SettingsPage() {
 
         <Card title={<span className="flex items-center gap-2"><Fuel className="size-5" /> Planowanie i koszty</span>}>
           <div className="grid gap-5 md:grid-cols-2">
-            <Field label="Domyślny czas wizyty (min)">{(id) => <Input id={id} inputMode="numeric" value={st.defaultDuration} onChange={(e) => actions.updateSettings({ defaultDuration: Math.max(5, Number(e.target.value) || 30) })} />}</Field>
+            <Field label="Domyślny czas wizyty (min)">{(id) => <Input id={id} inputMode="numeric" value={st.defaultDuration} onChange={(e) => actions.updateSettings({ defaultDuration: Math.max(5, Number(e.target.value) || 20) })} />}</Field>
             <Field label="Bufor na parkowanie i dojście (min)" hint="Doliczany przed każdą wizytą">{(id) => <Input id={id} inputMode="numeric" value={st.bufferMinutes} onChange={(e) => actions.updateSettings({ bufferMinutes: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} />}</Field>
             <Field label="Cena paliwa (zł / litr)" hint="Potrzebna do wyliczenia oszczędności w złotówkach">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.fuelPrice ?? ''} placeholder="np. 6,29" onBlur={(e) => actions.updateSettings({ fuelPrice: num(e.target.value) })} />}</Field>
             <Field label="Domyślne spalanie (l/100 km)" hint="Gdy Mikołaj nie ma podanego własnego">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.defaultConsumption ?? ''} placeholder="np. 7,5" onBlur={(e) => actions.updateSettings({ defaultConsumption: num(e.target.value) })} />}</Field>
