@@ -7,12 +7,25 @@ import { coordKey } from '../routing/geo'
 import { newPlan } from '../store'
 import { MODES, type SolveOutput } from './solve'
 import type { WorkerRequest } from './worker'
+import { snapshotFor } from './pending'
 
 export type RunProgress = { stage: 'prepare' | 'travel' | 'solve' | 'done'; message: string; fraction?: number }
 
 export class OptimizationError extends Error {}
 
-export async function runOptimization(state: AppState, mode: OptimizationMode, onProgress: (p: RunProgress) => void, signal?: AbortSignal): Promise<{ plan: Plan; problem: Problem; skipped: { visits: number; drivers: number } }> {
+export type RunOptions = {
+  /** Poprzedni przydział – przy przeliczaniu wizyty zmieniają Mikołaja tylko, gdy to się opłaca. */
+  previous?: Record<string, string | null>
+  changePenaltySec?: number
+}
+
+export async function runOptimization(
+  state: AppState,
+  mode: OptimizationMode,
+  onProgress: (p: RunProgress) => void,
+  signal?: AbortSignal,
+  opts: RunOptions = {},
+): Promise<{ plan: Plan; problem: Problem; skipped: { visits: number; drivers: number } }> {
   const { problem, skippedVisits, skippedDrivers } = buildProblem(state)
   if (!problem.drivers.length) throw new OptimizationError('Brak aktywnych kierowców ze sprawdzonym adresem domowym. Dodaj kierowcę i sprawdź jego adres.')
   if (!problem.visits.length) throw new OptimizationError('Brak wizyt ze sprawdzonym adresem na wybrany dzień.')
@@ -63,13 +76,14 @@ export async function runOptimization(state: AppState, mode: OptimizationMode, o
       finish()
       reject(new OptimizationError('Nie udało się uruchomić silnika optymalizacji w tej przeglądarce.'))
     }
-    const req: WorkerRequest = { problem, entries, travelMode: tmode, pairs: cand.complete ? null : [...cand.pairs], candidateArcsOnly: !cand.complete, mode }
+    const req: WorkerRequest = { problem, entries, travelMode: tmode, pairs: cand.complete ? null : [...cand.pairs], candidateArcsOnly: !cand.complete, mode, previous: opts.previous, changePenaltySec: opts.changePenaltySec }
     worker.postMessage(req)
   })
 
   const plan: Plan = {
     ...newPlan(problem.date, 'optimized', `Plan zoptymalizowany – ${MODES[mode].label.toLowerCase()}`),
     assignments: result.assignments,
+    snapshot: snapshotFor(problem, state.visits, state.drivers),
     meta: {
       ...result.meta,
       note: [result.meta.note, failed ? `Dla ${failed} odcinków dostawca nie wyznaczył trasy – nie były brane pod uwagę.` : null].filter(Boolean).join(' ') || undefined,

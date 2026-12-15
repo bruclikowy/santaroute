@@ -59,7 +59,7 @@ export type Visit = {
   geo: Geo
   status: VisitStatus
   lockedDriverId?: string // kierowca przypisany na sztywno przez koordynatora
-  source?: 'manual' | 'screenshot' | 'import'
+  source?: 'manual' | 'screenshot' | 'import' | 'test'
   createdAt: number
 }
 
@@ -89,6 +89,19 @@ export type Plan = {
   /** visitId -> driverId (brak klucza / null = nieprzypisana) */
   assignments: Record<string, string | null>
   meta?: OptimizationMeta
+  /** Podpisy wizyt i kierowców w chwili obliczenia – do wykrywania nowych/zmienionych danych. */
+  snapshot?: PlanSnapshot
+  /** Co zmieniło się względem poprzedniego planu przy ostatnim przeliczeniu. */
+  changes?: PlanChanges
+}
+
+export type PlanSnapshot = { visits: Record<string, string>; drivers: Record<string, string> }
+
+export type PlanChanges = {
+  at: number
+  added: string[] // nowe lub zmienione wizyty uwzględnione w przeliczeniu
+  moved: { visitId: string; from: string | null; to: string | null }[] // wizyty, które zmieniły Mikołaja
+  removed: number // wizyty usunięte/anulowane od poprzedniego planu
 }
 
 export type OptimizationMode = 'fast' | 'balanced' | 'quality' | 'distance'
@@ -105,6 +118,10 @@ export type Settings = {
   currency: 'PLN'
   timeZone: 'Europe/Warsaw'
   co2PerLiter: number // kg CO2 / l paliwa (szacunek)
+  /** Przeliczaj trasy automatycznie, gdy dojdą nowe lub zmienione wizyty. */
+  autoReoptimize: boolean
+  /** Ile minut jazdy musi zaoszczędzić zmiana Mikołaja, żeby wizyta „przeskoczyła” (0 = zawsze najkrótsze). */
+  changePenaltyMin: number
   candidateNeighbors: number
 }
 

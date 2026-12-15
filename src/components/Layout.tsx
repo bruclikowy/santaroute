@@ -4,6 +4,7 @@ import { BarChart3, CalendarDays, LayoutDashboard, Map, Route, Settings, Undo2, 
 import { actions, store, useAppState } from '../lib/store'
 import { fmtDateLong } from '../lib/time'
 import { Button, useUi } from './ui'
+import { AutoReoptimizer, PendingBar } from './Reoptimize'
 
 const NAV = [
   { to: '/', label: 'Pulpit', icon: LayoutDashboard },
@@ -106,6 +107,8 @@ export function Layout() {
             Cofnij{undoLabel ? `: ${undoLabel.toLowerCase()}` : ''}
           </Button>
         </header>
+        <PendingBar />
+        <AutoReoptimizer />
         <main className="mx-auto max-w-[1400px] px-8 py-8">
           <Outlet />
         </main>

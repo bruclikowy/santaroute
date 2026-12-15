@@ -21,6 +21,8 @@ export function defaultSettings(): Settings {
     currency: 'PLN',
     timeZone: 'Europe/Warsaw',
     co2PerLiter: 2.3,
+    autoReoptimize: true,
+    changePenaltyMin: 3,
     candidateNeighbors: 12,
   }
 }
@@ -195,6 +197,26 @@ export function planForDate(s: AppState, date = s.currentDate): Plan | null {
 // ---------- Akcje ----------
 
 export const actions = {
+  /** Dane testowe w jednym kroku (jedno „Cofnij”). replace = usuń wcześniejsze dane testowe i plany tego dnia. */
+  loadTestData(drivers: Omit<Driver, 'id' | 'color'>[], visits: Omit<Visit, 'id' | 'createdAt'>[], replaceAll: boolean) {
+    store.update((s) => {
+      const base = replaceAll ? { ...s, drivers: [], visits: [], plans: [], activePlanId: null, originalPlanId: null } : s
+      const now = Date.now() - 10 * 60_000 // „stare” – nie blokują automatycznego przeliczania
+      const newDrivers = drivers.map((d, i) => ({ ...d, id: uid('d_'), color: DRIVER_COLORS[(base.drivers.length + i) % DRIVER_COLORS.length] }))
+      const newVisits = visits.map((v) => ({ ...v, id: uid('v_'), createdAt: now }))
+      return { ...base, drivers: [...base.drivers, ...newDrivers], visits: [...base.visits, ...newVisits] }
+    }, 'Dane testowe')
+  },
+  removeTestData(isDriver: (d: Driver) => boolean, isVisit: (v: Visit) => boolean) {
+    store.update((s) => {
+      const drivers = s.drivers.filter((d) => !isDriver(d))
+      const visits = s.visits.filter((v) => !isVisit(v))
+      const ids = new Set(visits.map((v) => v.id))
+      const dIds = new Set(drivers.map((d) => d.id))
+      const plans = s.plans.map((p) => ({ ...p, assignments: Object.fromEntries(Object.entries(p.assignments).filter(([v, d]) => ids.has(v) && (!d || dIds.has(d)))) }))
+      return { ...s, drivers, visits, plans }
+    }, 'Usunięcie danych testowych')
+  },
   addDriver(d: Omit<Driver, 'id' | 'color'> & { color?: string }) {
     store.update((s) => {
       const color = d.color ?? DRIVER_COLORS[s.drivers.length % DRIVER_COLORS.length]
@@ -266,6 +288,13 @@ export const actions = {
         originalPlanId: plan.kind === 'original' ? plan.id : s.originalPlanId,
       }),
       plan.kind === 'optimized' ? 'Optymalizacja tras' : 'Nowy plan',
+    )
+  },
+  /** Podmienia wynik planu (przeliczenie po nowych wizytach) – zachowuje id i nazwę planu. */
+  replacePlanResult(id: string, next: Pick<Plan, 'assignments' | 'meta' | 'snapshot' | 'changes'>, label = 'Przeliczenie tras') {
+    store.update(
+      (s) => ({ ...s, plans: s.plans.map((p) => (p.id === id ? { ...p, ...next, updatedAt: Date.now() } : p)), activePlanId: id }),
+      label,
     )
   },
   setActivePlan(id: string) {

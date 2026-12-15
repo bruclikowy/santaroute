@@ -16,7 +16,9 @@
 //   Łuki x istnieją tylko, gdy po wizycie i kierowca realnie zdąży na j (czas jazdy + bufor,
 //   z uwzględnieniem przerw), a s/t tylko, gdy mieści się w godzinach pracy. Dzięki temu
 //   każde rozwiązanie z definicji spełnia wszystkie twarde ograniczenia.
-//   Cel: min Σ koszt(łuk)·zmienna + M·Σ u  (+ λ·z dla trybu zrównoważonego, z ≥ czas jazdy k).
+//   Cel: min Σ koszt(łuk)·zmienna + M·Σ u  (+ λ·z dla trybu zrównoważonego, z ≥ czas jazdy k)
+//        (+ kara P za każdą wizytę przeniesioną do innego kierowcy niż w poprzednim planie –
+//         przy przeliczaniu po dodaniu wizyt Mikołaj zmienia się tylko, gdy to się opłaca).
 import type { OptimizationMeta, OptimizationMode } from '../types'
 import type { Lookup } from '../routing/travel'
 import type { PDriver, PVisit, Problem } from '../routing/problem'
@@ -44,6 +46,24 @@ export type SolveInput = {
   timeLimitSec?: number
   highs?: HighsLike | null
   onProgress?: (msg: string) => void
+  /** Poprzedni przydział (visitId -> driverId) – do kary za zmianę Mikołaja. */
+  previous?: Record<string, string | null>
+  /** Kara w sekundach jazdy za przeniesienie wizyty do innego Mikołaja (0 = czysty optymalny wynik). */
+  changePenaltySec?: number
+}
+
+/** Kara za nieprzypisanie: wizyta, która miała już Mikołaja, ma pierwszeństwo przed nową
+ *  (nowa rezerwacja nie może „wypchnąć” wcześniej przyjętej). */
+export function unassignedCost(inp: SolveInput, visitId: string): number {
+  return inp.previous?.[visitId] ? 2 * UNASSIGNED_PENALTY : UNASSIGNED_PENALTY
+}
+
+/** Kara za przypisanie wizyty v do kierowcy driverId, gdy wcześniej miał ją inny kierowca. */
+export function changeCost(inp: SolveInput, visitId: string, driverId: string): number {
+  const p = inp.changePenaltySec ?? 0
+  if (!p || !inp.previous) return 0
+  const prev = inp.previous[visitId]
+  return prev && prev !== driverId ? p : 0
 }
 
 export type SolveOutput = { assignments: Record<string, string | null>; meta: OptimizationMeta }
@@ -108,10 +128,11 @@ export function buildLp(inp: SolveInput, g: ReturnType<typeof buildGraph>): stri
     t: (a: Arc) => `t${a.k}_${a.i}`,
     x: (a: Arc) => `x${a.k}_${a.i}_${a.j}`,
   }
-  for (const a of g.starts) obj.push(`${arcCost(cfg, a.sec, a.m)} ${name.s(a)}`)
+  const cc = (a: Arc) => Math.round(changeCost(inp, V[a.j].id, K[a.k].id) * cfg.timeWeight)
+  for (const a of g.starts) obj.push(`${arcCost(cfg, a.sec, a.m) + cc(a)} ${name.s(a)}`)
   for (const a of g.ends) obj.push(`${arcCost(cfg, a.sec, a.m)} ${name.t(a)}`)
-  for (const a of g.mids) obj.push(`${arcCost(cfg, a.sec, a.m)} ${name.x(a)}`)
-  V.forEach((_, j) => obj.push(`${UNASSIGNED_PENALTY} u${j}`))
+  for (const a of g.mids) obj.push(`${arcCost(cfg, a.sec, a.m) + cc(a)} ${name.x(a)}`)
+  V.forEach((v, j) => obj.push(`${unassignedCost(inp, v.id)} u${j}`))
   const useBalance = cfg.balanceWeight > 0 && K.length > 1
   if (useBalance) obj.push(`${cfg.balanceWeight} z`)
 
@@ -210,6 +231,7 @@ export function heuristicSolve(inp: SolveInput, deadlineMs: number): Record<stri
   const routeCost = (k: number, r: PVisit[]): number | null => {
     const d = K[k]
     let c = 0
+    for (const v of r) c += changeCost(inp, v.id, d.id) * cfg.timeWeight
     for (let i = 0; i <= r.length; i++) {
       if (r.length === 0) return 0
       const lc = legCost(d, i === 0 ? null : r[i - 1], i === r.length ? null : r[i])
@@ -242,6 +264,10 @@ export function heuristicSolve(inp: SolveInput, deadlineMs: number): Record<stri
 
   // kolejność: najpierw wizyty z najmniejszą liczbą możliwych kierowców
   const order = [...V].sort((a, b) => {
+    // wizyty, które już miały Mikołaja, wstawiamy najpierw (pierwszeństwo przed nowymi)
+    const pa = inp.previous?.[a.id] ? 0 : 1
+    const pb = inp.previous?.[b.id] ? 0 : 1
+    if (pa !== pb) return pa - pb
     const fa = K.filter((_d, k) => allowedFor[k][idx.get(a.id)!]).length
     const fb = K.filter((_d, k) => allowedFor[k][idx.get(b.id)!]).length
     return fa - fb || a.start - b.start
@@ -362,10 +388,11 @@ function objectiveOf(inp: SolveInput, assignments: Record<string, string | null>
       total += cfg.timeWeight * t.seconds + cfg.distWeight * t.meters
       drive += t.seconds
     }
+    for (const v of r) total += changeCost(inp, v.id, d.id) * cfg.timeWeight
     maxDrive = Math.max(maxDrive, drive)
   }
-  const un = problem.visits.filter((v) => !assignments[v.id]).length
-  return total + un * UNASSIGNED_PENALTY + (cfg.balanceWeight > 0 ? cfg.balanceWeight * maxDrive : 0)
+  const un = problem.visits.filter((v) => !assignments[v.id]).reduce((a, v) => a + unassignedCost(inp, v.id), 0)
+  return total + un + (cfg.balanceWeight > 0 ? cfg.balanceWeight * maxDrive : 0)
 }
 
 export function solve(inp: SolveInput): SolveOutput {

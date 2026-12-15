@@ -6,6 +6,7 @@ import { MODES } from '../lib/optimizer/solve'
 import { travelCache } from '../lib/routing/travel'
 import { backupJson, download, parseBackup } from '../lib/export/files'
 import { demoDrivers, demoVisits } from '../lib/demo'
+import { generateDrivers, generateVisits, isTestDriver, isTestVisit, seededRand } from '../lib/testdata'
 import { Button, Card, Field, Input, Notice, PageHeader, Select, useUi } from '../components/ui'
 
 function num(v: string): number | undefined {
@@ -38,6 +39,11 @@ export default function SettingsPage() {
             <Field label="Domyślne spalanie (l/100 km)" hint="Gdy Mikołaj nie ma podanego własnego">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.defaultConsumption ?? ''} placeholder="np. 7,5" onBlur={(e) => actions.updateSettings({ defaultConsumption: num(e.target.value) })} />}</Field>
             <Field label="Domyślny tryb optymalizacji">{(id) => <Select id={id} value={st.defaultMode} onChange={(e) => actions.updateSettings({ defaultMode: e.target.value as OptimizationMode })}>{(Object.keys(MODES) as OptimizationMode[]).map((m) => <option key={m} value={m}>{MODES[m].label}</option>)}</Select>}</Field>
             <div className="text-[0.95rem] text-ink-2"><div className="mb-1.5 font-semibold text-ink">Waluta i strefa czasowa</div>PLN · Europe/Warsaw</div>
+            <label className="flex items-start gap-3 md:col-span-2">
+              <input type="checkbox" className="mt-1 size-5" checked={st.autoReoptimize} onChange={(e) => actions.updateSettings({ autoReoptimize: e.target.checked })} />
+              <span><b>Przeliczaj trasy automatycznie po dodaniu lub zmianie wizyt</b><br /><span className="text-[0.92rem] text-ink-2">Gdy aktywny jest plan zoptymalizowany i dojdzie nowa wizyta, aplikacja sama przeliczy trasy i pokaże, kto dostał wizytę, kto zmienił trasę albo dlaczego wizyta się nie mieści.</span></span>
+            </label>
+            <Field label="Próg zmiany Mikołaja przy przeliczaniu (min)" hint="Wizyta przechodzi do innego Mikołaja tylko, gdy to skraca jazdę o więcej niż tyle minut. 0 = zawsze najkrótsze trasy.">{(id) => <Input id={id} inputMode="numeric" value={st.changePenaltyMin} onChange={(e) => actions.updateSettings({ changePenaltyMin: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} />}</Field>
           </div>
           <div className="mt-5">
             <button className="font-semibold text-navy hover:underline" aria-expanded={adv} onClick={() => setAdv((x) => !x)}>{adv ? '▾' : '▸'} Ustawienia zaawansowane</button>
@@ -71,6 +77,7 @@ export default function SettingsPage() {
               }} />
               <Button icon={<Upload className="size-4" />} onClick={() => fileRef.current?.click()}>Wczytaj kopię zapasową</Button>
             </div>
+            <TestDataPanel />
             <div className="border-t border-line pt-4">
               <div className="mb-2 font-semibold">Dane demonstracyjne</div>
               <p className="mb-3 text-[0.93rem] text-ink-2">Fikcyjni klienci i 3 Mikołajów w Warszawie – do przećwiczenia obsługi. Zostaną dodane do obecnych danych (oznaczone „demo”).</p>
@@ -83,7 +90,7 @@ export default function SettingsPage() {
             </div>
             <div className="border-t border-line pt-4">
               <Button variant="ghost" className="text-berry" icon={<Trash2 className="size-4" />} onClick={async () => {
-                if (!(await confirm({ title: 'Usunąć WSZYSTKIE dane?', message: 'Zostaną usunięte wszystkie wizyty, Mikołaje i plany z tej przeglądarki. Ustawienia i klucze API zostaną zachowane. Zalecamy najpierw pobrać kopię zapasową. Do czasu odświeżenia strony możesz jeszcze użyć „Cofnij”.', confirmLabel: 'Usuń wszystkie dane', danger: true }))) return
+                if (!(await confirm({ title: 'Usunąć WSZYSTKIE dane?', message: 'Zostaną usunięte wszystkie wizyty, Mikołaje i plany z tej przeglądarki. Ustawienia zostaną zachowane. Zalecamy najpierw pobrać kopię zapasową. Do czasu odświeżenia strony możesz jeszcze użyć „Cofnij”.', confirmLabel: 'Usuń wszystkie dane', danger: true }))) return
                 store.update((x) => ({ ...emptyState(), settings: x.settings, currentDate: x.currentDate }), 'Usunięcie wszystkich danych')
                 toast({ tone: 'info', text: 'Usunięto wszystkie dane.', action: { label: 'Cofnij', run: () => store.undo() } })
               }}>Usuń wszystkie dane</Button>
@@ -91,6 +98,39 @@ export default function SettingsPage() {
           </div>
         </Card>
       </div>
+    </div>
+  )
+}
+
+function TestDataPanel() {
+  const s = useAppState()
+  const { toast, confirm } = useUi()
+  const [nd, setNd] = useState('15')
+  const [nv, setNv] = useState('160')
+  const [replace, setReplace] = useState(true)
+  const testCount = s.visits.filter(isTestVisit).length + s.drivers.filter(isTestDriver).length
+  const generate = async () => {
+    const d = Math.max(1, Math.min(50, Number(nd) || 0))
+    const v = Math.max(1, Math.min(1000, Number(nv) || 0))
+    const msg = replace
+      ? `Wszystkie obecne wizyty, Mikołaje i plany zostaną usunięte i zastąpione: ${d} losowych Mikołajów i ${v} losowych wizyt na ${s.currentDate}. Możesz to cofnąć przyciskiem „Cofnij”.`
+      : `Do obecnych danych zostanie dodanych ${d} losowych Mikołajów i ${v} losowych wizyt na ${s.currentDate}.`
+    if (!(await confirm({ title: 'Wygenerować dane testowe?', message: msg, confirmLabel: 'Wygeneruj', danger: replace }))) return
+    const r = seededRand(Date.now())
+    actions.loadTestData(generateDrivers(d, r), generateVisits(v, s.currentDate, r), replace)
+    toast({ tone: 'ok', text: `Wygenerowano ${d} Mikołajów i ${v} wizyt (test). Przejdź do „Optymalizacja tras”.` })
+  }
+  return (
+    <div className="border-t border-line pt-4">
+      <div className="mb-2 font-semibold">Dane testowe (losowe)</div>
+      <p className="mb-3 text-[0.93rem] text-ink-2">Losowi Mikołajowie (różne godziny pracy, przerwy, adresy) i losowe wizyty (różne godziny i czasy trwania) w Warszawie i okolicach. Punkty na mapie są losowane w dzielnicach – adresy są orientacyjne, oznaczone „(test)”.</p>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Mikołajów">{(id) => <Input id={id} inputMode="numeric" value={nd} onChange={(e) => setNd(e.target.value)} className="w-24" />}</Field>
+        <Field label="Wizyt">{(id) => <Input id={id} inputMode="numeric" value={nv} onChange={(e) => setNv(e.target.value)} className="w-28" />}</Field>
+        <Button variant="primary" onClick={generate}>Wygeneruj</Button>
+      </div>
+      <label className="mt-3 flex items-center gap-3 text-[0.95rem]"><input type="checkbox" className="size-5" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Zastąp obecne dane (zalecane do testów)</label>
+      {testCount > 0 && <Button className="mt-3" variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => { actions.removeTestData(isTestDriver, isTestVisit); toast({ tone: 'info', text: 'Usunięto dane testowe.', action: { label: 'Cofnij', run: () => store.undo() } }) }}>Usuń dane testowe ({testCount})</Button>}
     </div>
   )
 }

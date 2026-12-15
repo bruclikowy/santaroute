@@ -14,6 +14,8 @@ export type WorkerRequest = {
   pairs: string[] | null
   candidateArcsOnly: boolean
   mode: OptimizationMode
+  previous?: Record<string, string | null>
+  changePenaltySec?: number
 }
 
 let highsPromise: Promise<HighsLike | null> | null = null
@@ -42,6 +44,8 @@ self.onmessage = async (e: MessageEvent<WorkerRequest>) => {
       mode: req.mode,
       traffic: req.travelMode.traffic,
       highs,
+      previous: req.previous,
+      changePenaltySec: req.changePenaltySec,
       onProgress: (message) => self.postMessage({ type: 'progress', message }),
     })
     self.postMessage({ type: 'done', result: out })

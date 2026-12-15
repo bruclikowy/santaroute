@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, CheckCircle2, Clock, History, Map as MapIcon, Printer, RotateCcw, Save, Sparkles, StopCircle } from 'lucide-react'
-import type { OptimizationMode, Plan } from '../lib/types'
-import { actions, activeDrivers, planForDate, store, useAppState } from '../lib/store'
-import { runOptimization, OptimizationError, type RunProgress } from '../lib/optimizer/run'
+import type { AppState, OptimizationMode, Plan } from '../lib/types'
+import { actions, activeDrivers, planForDate, useAppState } from '../lib/store'
+import { runner, useRunner } from '../lib/optimizer/runner'
 import { MODES } from '../lib/optimizer/solve'
-import { ProviderError } from '../lib/routing/providers'
 import { explainUnassigned, peakConcurrency } from '../lib/routing/problem'
 import { travelCache } from '../lib/routing/travel'
 import { travelModeFor } from '../lib/routing/fetch'
@@ -25,9 +24,9 @@ export default function Optimize() {
   const s = useAppState()
   const { toast, confirm } = useUi()
   const [mode, setMode] = useState<OptimizationMode>(s.settings.defaultMode)
-  const [progress, setProgress] = useState<RunProgress | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const abort = useRef<AbortController | null>(null)
+  const r = useRunner()
+  const progress = r.progress
+  const error = r.error
   const plan = planForDate(s)
   const { problem, ev, loading, error: evError } = usePlanEval(s, plan)
   const plans = s.plans.filter((p) => p.date === s.currentDate).sort((a, b) => b.createdAt - a.createdAt)
@@ -39,32 +38,22 @@ export default function Optimize() {
   const conflicts = useMemo(() => {
     if (!ev || !plan) return []
     const lookup = travelCache.lookup(travelModeFor(s.settings, s.currentDate))
-    return ev.unassigned.map((v) => explainUnassigned(lookup, problem, plan.assignments, v))
+    // najnowsze wizyty (z ostatniego przeliczenia) na górze listy
+    const fresh = new Set(plan.changes?.added ?? [])
+    const list = ev.unassigned.map((v) => explainUnassigned(lookup, problem, plan.assignments, v))
+    return [...list.filter((c) => fresh.has(c.visitId)), ...list.filter((c) => !fresh.has(c.visitId))]
   }, [ev, plan, problem, s.settings, s.currentDate])
 
   const start = async () => {
-    setError(null)
     // zachowaj plan ręczny do porównania, zanim powstanie zoptymalizowany
     if (!original && plan && plan.kind !== 'optimized' && Object.values(plan.assignments).some(Boolean)) {
       const keep = await confirm({ title: 'Zachować obecny plan jako „oryginalny”?', message: 'Masz już ręcznie przypisane wizyty. Jeśli zapiszesz je jako plan oryginalny, będzie można porównać, ile oszczędza optymalizacja. Plan oryginalny nigdy nie jest nadpisywany automatycznie.', confirmLabel: 'Tak, zachowaj do porównania' })
       if (keep) actions.markAsOriginal(plan.id)
     }
-    const ctrl = new AbortController()
-    abort.current = ctrl
-    setProgress({ stage: 'prepare', message: 'Przygotowanie…' })
-    try {
-      const res = await runOptimization(store.get(), mode, setProgress, ctrl.signal)
-      actions.addPlan(res.plan)
-      const m = res.plan.meta!
-      toast({ tone: m.unassigned ? 'warn' : 'ok', text: m.unassigned ? `Gotowe: przypisano ${m.assigned} wizyt, ${m.unassigned} nie zmieściło się – zobacz wyjaśnienie.` : `Gotowe: wszystkie ${m.assigned} wizyt przypisane.` })
-      if (res.skipped.visits || res.skipped.drivers) toast({ tone: 'warn', text: `Pominięto ${res.skipped.visits} wizyt i ${res.skipped.drivers} kierowców bez sprawdzonego adresu.` })
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') setError('Optymalizację przerwano.')
-      else setError(e instanceof OptimizationError ? e.message : e instanceof ProviderError ? e.userMessage : 'Optymalizacja nie powiodła się. Spróbuj ponownie lub wybierz tryb „Szybka”.')
-    } finally {
-      setProgress(null)
-      abort.current = null
-    }
+    const sum = await runner.start(mode, 'full')
+    if (!sum) return
+    toast({ tone: sum.unassigned ? 'warn' : 'ok', text: sum.unassigned ? `Gotowe: przypisano ${sum.assigned} wizyt, ${sum.unassigned} nie zmieściło się – zobacz wyjaśnienie.` : `Gotowe: wszystkie ${sum.assigned} wizyt przypisane.` })
+    if (sum.skippedVisits) toast({ tone: 'warn', text: `Pominięto ${sum.skippedVisits} wizyt bez sprawdzonego adresu.` })
   }
 
   const [params, setParams] = useSearchParams()
@@ -97,7 +86,7 @@ export default function Optimize() {
               </Select>
               <p className="mt-1.5 text-[0.92rem] text-ink-2">{MODE_HELP[mode]}</p>
             </div>
-            <Button variant="primary" size="lg" icon={<Sparkles className="size-5" />} onClick={start} loading={!!progress} disabled={noVisits || noDrivers}>
+            <Button variant="primary" size="lg" icon={<Sparkles className="size-5" />} onClick={start} loading={r.running} disabled={noVisits || noDrivers}>
               Optymalizuj wszystkie trasy
             </Button>
           </div>
@@ -117,7 +106,7 @@ export default function Optimize() {
             <div className="mt-5 rounded-xl border border-line bg-paper p-4">
               <div className="mb-2 flex items-center justify-between gap-3">
                 <span className="font-semibold">{progress.message}</span>
-                <Button size="sm" variant="ghost" icon={<StopCircle className="size-4" />} onClick={() => abort.current?.abort()}>Przerwij</Button>
+                <Button size="sm" variant="ghost" icon={<StopCircle className="size-4" />} onClick={() => runner.abort()}>Przerwij</Button>
               </div>
               <Progress value={progress.fraction ?? null} />
             </div>
@@ -159,6 +148,8 @@ export default function Optimize() {
           )}
         </Card>
       </div>
+
+      {plan?.changes && <ChangesCard state={s} plan={plan} />}
 
       {conflicts.length > 0 && (
         <div className="mt-6">
@@ -241,5 +232,50 @@ function PlanRow({ p, active, isOriginal }: { p: Plan; active: boolean; isOrigin
         }}>Usuń</Button>
       )}
     </li>
+  )
+}
+
+function ChangesCard({ state, plan }: { state: AppState; plan: Plan }) {
+  const ch = plan.changes!
+  const vName = (id: string) => {
+    const v = state.visits.find((x) => x.id === id)
+    return v ? `${v.customerName || 'Klient'} (${fmtTime(v.start)}–${fmtTime(v.start + v.duration)})` : 'wizyta usunięta'
+  }
+  const dName = (id: string | null) => (id ? state.drivers.find((d) => d.id === id)?.name ?? '—' : 'nieprzypisana')
+  const dColor = (id: string | null) => (id ? state.drivers.find((d) => d.id === id)?.color ?? '#999' : '#a3202c')
+  const added = ch.added.filter((id) => id in plan.assignments)
+  if (!added.length && !ch.moved.length && !ch.removed) return null
+  return (
+    <div className="mt-6">
+      <Card title="Ostatnie przeliczenie – co się zmieniło" subtitle={`${new Date(ch.at).toLocaleString('pl-PL')}. Powiadom Mikołajów, których trasy się zmieniły.`}>
+        <div className="grid gap-5 lg:grid-cols-2">
+          {added.length > 0 && (
+            <div>
+              <h3 className="mb-2 font-semibold">Nowe lub zmienione wizyty ({added.length})</h3>
+              <ul className="space-y-1.5 text-[0.95rem]">
+                {added.map((id) => (
+                  <li key={id} className="flex items-start gap-2">
+                    <DriverDot color={dColor(plan.assignments[id] ?? null)} className="mt-1.5" />
+                    <span>{vName(id)} → <b className={plan.assignments[id] ? '' : 'text-berry'}>{plan.assignments[id] ? dName(plan.assignments[id]) : 'nie mieści się (powód niżej)'}</b></span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {ch.moved.length > 0 && (
+            <div>
+              <h3 className="mb-2 font-semibold">Wizyty przeniesione do innego Mikołaja ({ch.moved.length})</h3>
+              <ul className="space-y-1.5 text-[0.95rem]">
+                {ch.moved.map((m) => (
+                  <li key={m.visitId}>{vName(m.visitId)}: <span style={{ color: dColor(m.from) }}>●</span> {dName(m.from)} → <span style={{ color: dColor(m.to) }}>●</span> <b>{dName(m.to)}</b></li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {!ch.moved.length && added.length > 0 && <p className="text-ink-2">Pozostałe wizyty zostały u tych samych Mikołajów.</p>}
+          {ch.removed > 0 && <p className="text-ink-2">Usunięte lub anulowane wizyty od poprzedniego planu: {ch.removed}.</p>}
+        </div>
+      </Card>
+    </div>
   )
 }

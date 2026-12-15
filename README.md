@@ -68,6 +68,22 @@ Każdą zmianę można cofnąć przyciskiem **Cofnij** w prawym górnym rogu.
 
 ---
 
+## Nowe wizyty spływają do 24 grudnia
+
+Plan nie jest zamrożony. Gdy po pierwszej optymalizacji dochodzą nowe rezerwacje (albo zmienia się godzina, adres lub czas trwania wizyty, albo godziny pracy Mikołaja):
+
+1. U góry ekranu pojawia się pasek **„Od ostatniego przeliczenia: …”** z liczbą nowych, zmienionych i usuniętych wizyt.
+2. Jeśli aktywny jest plan zoptymalizowany, trasy **przeliczają się same** po kilku sekundach (można to wyłączyć w Ustawieniach). Można też kliknąć **„Przelicz trasy teraz”**.
+3. Każda wizyta może przy tym przejść do innego Mikołaja, ale tylko wtedy, gdy skraca to jazdę o więcej niż **próg zmiany** (domyślnie 3 min, Ustawienia). Dzięki temu trasy nie „skaczą” bez potrzeby. Próg 0 = zawsze najkrótsze trasy.
+4. Wcześniej przyjęta wizyta ma pierwszeństwo: nowa rezerwacja nigdy nie wypchnie z planu wizyty, która już miała Mikołaja.
+5. Na stronie **Optymalizacja tras** karta **„Ostatnie przeliczenie – co się zmieniło”** pokazuje: kto dostał nową wizytę, które wizyty zmieniły Mikołaja (od kogo → do kogo) i które się nie mieszczą. Dla każdej niemieszczącej się wizyty jest powód przy każdym Mikołaju (nakładanie się godzin, za mało czasu na dojazd, godziny pracy, przerwa).
+
+Plan oryginalny (ręczny) nigdy nie jest przeliczany automatycznie.
+
+## Dane testowe
+
+Ustawienia → **Dane testowe (losowe)**: wpisz liczbę Mikołajów i wizyt (np. 15 i 160) i kliknij **Wygeneruj**. Powstają losowi Mikołajowie (różne godziny pracy, przerwy, miejsca startu) i losowe wizyty na wybrany dzień (różne godziny i czasy trwania) w Warszawie i okolicach (Piaseczno, Pruszków, Legionowo, Marki, Ząbki, Łomianki, Józefów, Otwock…). Punkty na mapie są losowane w dzielnicach, więc adresy są tylko orientacyjne; wszystko jest oznaczone „(test)” i można to usunąć jednym przyciskiem. Przy 160 wizytach i 15 Mikołajach optymalizacja trwa zwykle 20–60 s (większość to pobranie czasów przejazdu z OSRM).
+
 ## Wizyty ze screenshotów rezerwacji
 
 Wrzuć screenshoty do rozmowy z asystentem. Asystent odczyta dane i przygotuje plik `.json`.
