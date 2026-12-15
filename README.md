@@ -68,6 +68,18 @@ Każdą zmianę można cofnąć przyciskiem **Cofnij** w prawym górnym rogu.
 
 ---
 
+## Sprawdź wizytę (rozmowa przez telefon)
+
+Zakładka **Sprawdź wizytę**: klient dzwoni, a koordynator sprawdza, czy wizyta zmieści się w grafiku.
+
+1. Wpisz adres, godzinę, której chce klient, i czas trwania. Kliknij **Sprawdź**. Gdy adres pasuje do kilku miejsc, wskaż właściwe na mapie.
+2. **Tak – pasuje**: lista Mikołajów, u których wizyta mieści się bez przesuwania innych wizyt (najmniej dodatkowej jazdy na górze).
+3. **Nie da się**: aplikacja sprawdza, czy pomoże przeniesienie jednej wizyty do innego Mikołaja (godziny bez zmian), i pokazuje powód przy każdym Mikołaju.
+4. **Inne godziny tego dnia** (co 15 min, najbliższe godzinie klienta pierwsze) – adresu nie da się zmienić, godzinę można uzgodnić z klientem.
+5. Wpisz nazwisko klienta (i telefon) i kliknij **Dodaj wizytę** albo wybraną godzinę – wizyta trafia od razu do wskazanego Mikołaja. Potem trasy przeliczają się automatycznie; dodana wizyta ma pierwszeństwo i nie wypadnie z planu.
+
+Sprawdzanie korzysta z aktywnego planu dnia, więc najpierw trzeba zaplanować trasy.
+
 ## Nowe wizyty spływają do 24 grudnia
 
 Plan nie jest zamrożony. Gdy po pierwszej optymalizacji dochodzą nowe rezerwacje (albo zmienia się godzina, adres lub czas trwania wizyty, albo godziny pracy Mikołaja):

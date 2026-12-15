@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import clsx from 'clsx'
-import { BarChart3, CalendarDays, LayoutDashboard, Map, Route, Settings, Undo2, Users, CheckCircle2, AlertCircle, Printer } from 'lucide-react'
+import { BarChart3, CalendarDays, LayoutDashboard, Map, Route, Settings, Undo2, Users, PhoneCall, CheckCircle2, AlertCircle, Printer } from 'lucide-react'
 import { actions, store, useAppState } from '../lib/store'
 import { fmtDateLong } from '../lib/time'
 import { Button, useUi } from './ui'
@@ -9,6 +9,7 @@ import { AutoReoptimizer, PendingBar } from './Reoptimize'
 const NAV = [
   { to: '/', label: 'Pulpit', icon: LayoutDashboard },
   { to: '/wizyty', label: 'Wizyty', icon: CalendarDays },
+  { to: '/sprawdz', label: 'Sprawdź wizytę', icon: PhoneCall },
   { to: '/kierowcy', label: 'Mikołaje (kierowcy)', icon: Users },
   { to: '/optymalizacja', label: 'Optymalizacja tras', icon: Route },
   { to: '/mapa', label: 'Mapa', icon: Map },

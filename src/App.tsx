@@ -4,6 +4,7 @@ import { UiProvider } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import Dashboard from './pages/Dashboard'
 import Visits from './pages/Visits'
+import CheckVisitPage from './pages/CheckVisit'
 import ImportPage from './pages/Import'
 import Drivers from './pages/Drivers'
 import Optimize from './pages/Optimize'
@@ -22,6 +23,7 @@ export default function App() {
               <Route index element={<Dashboard />} />
               <Route path="wizyty" element={<Visits />} />
               <Route path="wizyty/import" element={<ImportPage />} />
+              <Route path="sprawdz" element={<CheckVisitPage />} />
               <Route path="kierowcy" element={<Drivers />} />
               <Route path="optymalizacja" element={<Optimize />} />
               <Route path="mapa" element={<MapPage />} />

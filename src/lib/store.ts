@@ -250,6 +250,18 @@ export const actions = {
     const now = Date.now()
     store.update((s) => ({ ...s, visits: [...s.visits, ...visits.map((v) => ({ ...v, id: uid('v_'), createdAt: now }))] }), label)
   },
+  /** Dopisanie wizyty z rozmowy telefonicznej od razu do Mikołaja (opcjonalnie z przeniesieniem jednej wizyty). */
+  bookVisit(visit: Omit<Visit, 'id' | 'createdAt'>, driverId: string, move?: { visitId: string; toDriverId: string }): string {
+    const id = uid('v_')
+    store.update((s) => {
+      const withVisit = { ...s, visits: [...s.visits, { ...visit, id, createdAt: Date.now() }] }
+      const plan = planForDate(withVisit)
+      if (!plan) return withVisit
+      const assignments = { ...plan.assignments, [id]: driverId, ...(move ? { [move.visitId]: move.toDriverId } : {}) }
+      return { ...withVisit, plans: withVisit.plans.map((p) => (p.id === plan.id ? { ...p, assignments, updatedAt: Date.now() } : p)) }
+    }, 'Dodanie wizyty z rozmowy')
+    return id
+  },
   updateVisit(id: string, patch: Partial<Visit>) {
     store.update((s) => ({ ...s, visits: s.visits.map((v) => (v.id === id ? { ...v, ...patch } : v)) }), 'Edycja wizyty')
   },
