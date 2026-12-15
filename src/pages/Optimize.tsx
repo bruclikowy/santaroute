@@ -29,7 +29,7 @@ export default function Optimize() {
   const [error, setError] = useState<string | null>(null)
   const abort = useRef<AbortController | null>(null)
   const plan = planForDate(s)
-  const { problem, ev, loading, error: evError, trafficMode } = usePlanEval(s, plan)
+  const { problem, ev, loading, error: evError } = usePlanEval(s, plan)
   const plans = s.plans.filter((p) => p.date === s.currentDate).sort((a, b) => b.createdAt - a.createdAt)
   const original = s.plans.find((p) => p.id === s.originalPlanId && p.date === s.currentDate)
 
@@ -110,7 +110,7 @@ export default function Optimize() {
               </Notice>
             )}
             <Notice tone="info">
-              {trafficMode ? 'Czasy przejazdu uwzględniają prognozowany ruch drogowy (Google) dla godzin wizyt.' : s.settings.provider === 'google' ? 'Używane są standardowe czasy przejazdu bez prognozy korków (prognoza jest możliwa tylko dla przyszłych dni).' : 'Mapy OpenStreetMap: rzeczywiste drogi, ale bez informacji o korkach.'}
+              Mapy OpenStreetMap: rzeczywiste drogi, ale bez informacji o korkach.
             </Notice>
           </div>
           {progress && (

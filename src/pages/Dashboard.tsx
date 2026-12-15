@@ -6,7 +6,6 @@ import { usePlanEval } from '../hooks/usePlanEval'
 import { computeSavings } from '../lib/savings'
 import { geoUsable } from '../lib/geocode'
 import { fmtDateLong, fmtDuration, fmtKm } from '../lib/time'
-import { providerReady } from '../lib/routing/providers'
 import { Badge, Button, Card, Notice, Stat } from '../components/ui'
 
 export default function Dashboard() {
@@ -53,9 +52,6 @@ export default function Dashboard() {
         </Button>
       </div>
 
-      {!providerReady(s.settings) && (
-        <div className="mb-5"><Notice tone="warn" title="Brak klucza Google Maps" action={<Link to="/ustawienia"><Button size="sm">Ustawienia</Button></Link>}>Bez klucza nie da się sprawdzać adresów ani liczyć tras. Instrukcja jest w Ustawieniach.</Notice></div>
-      )}
 
       <div className="mb-6"><Notice tone={status.tone} title={status.title}>{status.text}</Notice></div>
 
@@ -64,7 +60,7 @@ export default function Dashboard() {
         <Stat label="Aktywni Mikołaje" value={drivers.length} hint={`${s.drivers.length - drivers.length} nieaktywnych`} />
         <Stat label="Przypisane wizyty" value={`${assigned} / ${visits.length}`} hint={unassigned ? `${unassigned} bez Mikołaja` : 'wszystkie przypisane'} tone={unassigned && plan ? 'error' : plan ? 'ok' : undefined} />
         <Stat label="Konflikty w trasach" value={ev ? ev.issueCount : '—'} tone={ev?.issueCount ? 'error' : ev ? 'ok' : undefined} hint="nakładanie się, za mało czasu, godziny pracy" />
-        <Stat label="Łącznie kilometrów" value={ev && !ev.missingData ? fmtKm(ev.meters) : '—'} hint={cur.trafficMode ? 'z prognozą ruchu' : 'standardowe czasy przejazdu'} />
+        <Stat label="Łącznie kilometrów" value={ev && !ev.missingData ? fmtKm(ev.meters) : '—'} hint="po drogach, bez korków" />
         <Stat label="Łączny czas jazdy" value={ev && !ev.missingData ? fmtDuration(ev.driveSeconds / 60) : '—'} />
         <Stat label="Oszczędność km" value={savings ? fmtKm(savings.meters) : '—'} tone={savings && savings.meters > 0 ? 'ok' : undefined} hint={savings ? 'względem planu oryginalnego' : 'brak planu oryginalnego do porównania'} />
         <Stat label="Oszczędność czasu" value={savings ? fmtDuration(savings.seconds / 60) : '—'} tone={savings && savings.seconds > 0 ? 'ok' : undefined} hint={plan?.meta ? (plan.meta.provenOptimal ? 'optymalność udowodniona' : 'najlepszy znaleziony wynik') : undefined} />

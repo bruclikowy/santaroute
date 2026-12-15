@@ -5,7 +5,7 @@ import { googleNavLinks, MAX_WAYPOINTS } from '../lib/navlinks'
 import { computeSavings } from '../lib/savings'
 import { backupJson, parseBackup, visitsToCsv } from '../lib/export/files'
 import { evaluatePlan, evaluateRoute } from '../lib/routing/problem'
-import { defaultSettings, emptyState } from '../lib/store'
+import { defaultSettings, emptyState, hydrate } from '../lib/store'
 import type { Driver, Visit } from '../lib/types'
 import { randomProblem, testLookup } from './helpers'
 
@@ -134,11 +134,16 @@ describe('eksport', () => {
     expect(line).toContain('Mikołaj A')
     expect(line).toContain('"Uwaga; ""pies"""')
   })
-  it('kopia zapasowa nie zawiera kluczy API', () => {
-    const st = { ...emptyState(), settings: { ...defaultSettings(), googleApiKey: 'SECRET-G', claudeApiKey: 'SECRET-C' } }
-    const json = backupJson(st)
-    expect(json).not.toContain('SECRET')
-    expect(parseBackup(json).settings.googleApiKey).toBe('')
+  it('kopia zapasowa zawiera dane i odrzuca obce pliki', () => {
+    const st = { ...emptyState(), visits: [visit()] }
+    expect(parseBackup(backupJson(st)).visits).toHaveLength(1)
     expect(() => parseBackup('{"a":1}')).toThrow()
+  })
+
+  it('stare zapisane klucze API są usuwane przy wczytaniu', () => {
+    const old = { ...emptyState(), settings: { ...defaultSettings(), provider: 'google', googleApiKey: 'X', claudeApiKey: 'Y' } }
+    const st = hydrate(old)
+    expect(st.settings.provider).toBe('osm')
+    expect(JSON.stringify(st)).not.toContain('ApiKey')
   })
 })

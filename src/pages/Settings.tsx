@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { Database, Eye, EyeOff, KeyRound, Map, Upload, Fuel, Trash2 } from 'lucide-react'
+import { Database, Map, Upload, Fuel, Trash2 } from 'lucide-react'
 import type { OptimizationMode } from '../lib/types'
-import { actions, emptyState, store, useAppState } from '../lib/store'
+import { actions, emptyState, hydrate, store, useAppState } from '../lib/store'
 import { MODES } from '../lib/optimizer/solve'
 import { travelCache } from '../lib/routing/travel'
 import { backupJson, download, parseBackup } from '../lib/export/files'
@@ -13,16 +13,6 @@ function num(v: string): number | undefined {
   return v.trim() && Number.isFinite(n) && n > 0 ? n : undefined
 }
 
-function Secret({ id, value, onChange, placeholder }: { id: string; value: string; onChange: (v: string) => void; placeholder?: string }) {
-  const [show, setShow] = useState(false)
-  return (
-    <div className="flex gap-2">
-      <Input id={id} type={show ? 'text' : 'password'} autoComplete="off" spellCheck={false} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value.trim())} />
-      <Button type="button" onClick={() => setShow((x) => !x)} icon={show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}>{show ? 'Ukryj' : 'Pokaż'}</Button>
-    </div>
-  )
-}
-
 export default function SettingsPage() {
   const s = useAppState()
   const st = s.settings
@@ -32,55 +22,11 @@ export default function SettingsPage() {
 
   return (
     <div className="anim-rise">
-      <PageHeader title="Ustawienia" description="Zmiany zapisują się automatycznie. Klucze API są przechowywane tylko w tej przeglądarce – nie trafiają do kopii zapasowej ani na GitHub." />
+      <PageHeader title="Ustawienia" description="Zmiany zapisują się automatycznie w tej przeglądarce." />
       <div className="grid gap-6 xl:grid-cols-2">
         <Card title={<span className="flex items-center gap-2"><Map className="size-5" /> Mapy i trasy</span>}>
           <div className="space-y-5">
-            <Field label="Dostawca map">
-              {(id) => (
-                <Select id={id} value={st.provider} onChange={(e) => actions.updateSettings({ provider: e.target.value as 'google' | 'osm' })}>
-                  <option value="osm">OpenStreetMap – całkowicie darmowe (zalecane)</option>
-                  <option value="google">Google Maps – wymaga konta Google z kartą (korki)</option>
-                </Select>
-              )}
-            </Field>
-            {st.provider === 'google' && (
-              <>
-                <Field label="Klucz Google Maps API" hint="Po zmianie klucza odśwież stronę (F5).">{(id) => <Secret id={id} value={st.googleApiKey} onChange={(v) => actions.updateSettings({ googleApiKey: v })} placeholder="AIza…" />}</Field>
-                <details className="rounded-xl border border-line bg-paper px-4 py-3 text-[0.93rem]">
-                  <summary className="cursor-pointer font-semibold">Jak zdobyć klucz Google Maps? (instrukcja krok po kroku)</summary>
-                  <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-2">
-                    <li>Wejdź na console.cloud.google.com i zaloguj się kontem Google.</li>
-                    <li>Utwórz projekt (np. „SantaRoute”) i podepnij konto rozliczeniowe (Google wymaga karty; przy tej skali zwykle mieścisz się w darmowym limicie).</li>
-                    <li>W „Interfejsy API i usługi → Biblioteka” włącz: <b>Maps JavaScript API</b>, <b>Geocoding API</b>, <b>Routes API</b>.</li>
-                    <li>W „Dane logowania” utwórz <b>klucz API</b>.</li>
-                    <li>Ogranicz klucz: „Ograniczenia aplikacji → Witryny (strony odsyłające HTTP)” i dodaj adres tej strony (np. <code>https://twoja-nazwa.github.io/*</code>). Ogranicz też interfejsy API do trzech powyższych.</li>
-                    <li>Wklej klucz powyżej i odśwież stronę.</li>
-                  </ol>
-                </details>
-                <label className="flex items-center gap-3">
-                  <input type="checkbox" className="size-5" checked={st.useTraffic} onChange={(e) => actions.updateSettings({ useTraffic: e.target.checked })} />
-                  Uwzględniaj prognozę ruchu drogowego (dla przyszłych dni)
-                </label>
-              </>
-            )}
-            {st.provider === 'osm' && <Notice tone="info" title="Całkowicie za darmo">OpenStreetMap nie wymaga konta, klucza ani karty. Czasy przejazdu są realne (po drogach), ale bez korków. Sprawdzanie adresów trwa ok. 1–3 sekund na adres. Linki „Otwórz trasę w Google Maps” dla Mikołajów działają też bez klucza i są darmowe.</Notice>}
-          </div>
-        </Card>
-
-        <Card title={<span className="flex items-center gap-2"><KeyRound className="size-5" /> Odczyt screenshotów (AI)</span>}>
-          <div className="space-y-5">
-            <Field label="Klucz Claude API (Anthropic)" hint="Płatne za każde użycie. Za darmo: wrzuć screenshoty do rozmowy z asystentem i zaimportuj gotowy plik CSV/JSON.">{(id) => <Secret id={id} value={st.claudeApiKey} onChange={(v) => actions.updateSettings({ claudeApiKey: v })} placeholder="sk-ant-…" />}</Field>
-            <details className="rounded-xl border border-line bg-paper px-4 py-3 text-[0.93rem]">
-              <summary className="cursor-pointer font-semibold">Jak zdobyć klucz Claude API?</summary>
-              <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-2">
-                <li>Wejdź na platform.claude.com i załóż konto (to inne konto niż claude.ai).</li>
-                <li>W „Billing” doładuj niewielką kwotę (odczyt jednego screena kosztuje zwykle kilka groszy).</li>
-                <li>W „API Keys” utwórz klucz i wklej go powyżej.</li>
-              </ol>
-              <p className="mt-2 text-ink-2">Klucz jest zapisany tylko w tej przeglądarce i wysyłany wyłącznie do api.anthropic.com. Nie używaj tej aplikacji na cudzym komputerze z zapisanym kluczem.</p>
-            </details>
-            <Field label="Model">{(id) => <Select id={id} value={st.claudeModel} onChange={(e) => actions.updateSettings({ claudeModel: e.target.value })}><option value="claude-opus-5-5">Claude Opus 5.5 (najdokładniejszy)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (tańszy)</option></Select>}</Field>
+            <Notice tone="info" title="Mapy OpenStreetMap – całkowicie za darmo">Aplikacja nie potrzebuje żadnych kluczy, kont ani karty. Czasy przejazdu są liczone po prawdziwych drogach, ale bez korków. Sprawdzanie adresów trwa ok. 1–3 sekund na adres. Linki „Otwórz trasę w Google Maps” dla Mikołajów to zwykłe darmowe linki.</Notice>
           </div>
         </Card>
 
@@ -97,7 +43,7 @@ export default function SettingsPage() {
             <button className="font-semibold text-navy hover:underline" aria-expanded={adv} onClick={() => setAdv((x) => !x)}>{adv ? '▾' : '▸'} Ustawienia zaawansowane</button>
             {adv && (
               <div className="mt-3 grid gap-5 md:grid-cols-2">
-                <Field label="Liczba sąsiednich wizyt (duże plany, Google)" hint="Więcej = dokładniej, ale więcej zapytań do Google">{(id) => <Input id={id} inputMode="numeric" value={st.candidateNeighbors} onChange={(e) => actions.updateSettings({ candidateNeighbors: Math.max(4, Math.min(40, Number(e.target.value) || 12)) })} />}</Field>
+                <Field label="Liczba sąsiednich wizyt (bardzo duże plany)" hint="Więcej = dokładniej, ale więcej zapytań o trasy">{(id) => <Input id={id} inputMode="numeric" value={st.candidateNeighbors} onChange={(e) => actions.updateSettings({ candidateNeighbors: Math.max(4, Math.min(40, Number(e.target.value) || 12)) })} />}</Field>
                 <Field label="Emisja CO₂ (kg na litr paliwa)" hint="Benzyna ok. 2,3; diesel ok. 2,6">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.co2PerLiter} onBlur={(e) => actions.updateSettings({ co2PerLiter: num(e.target.value) ?? 2.3 })} />}</Field>
                 <div className="md:col-span-2"><Button onClick={() => { travelCache.clear(); toast({ tone: 'ok', text: 'Wyczyszczono zapamiętane czasy przejazdu.' }) }}>Wyczyść zapamiętane czasy przejazdu ({travelCache.size})</Button></div>
               </div>
@@ -117,7 +63,7 @@ export default function SettingsPage() {
                 try {
                   const data = parseBackup(await f.text())
                   if (!(await confirm({ title: 'Wczytać kopię zapasową?', message: `Obecne dane (${s.visits.length} wizyt, ${s.drivers.length} Mikołajów) zostaną zastąpione danymi z pliku (${data.visits.length} wizyt, ${data.drivers.length} Mikołajów). Możesz to cofnąć przyciskiem „Cofnij”.`, confirmLabel: 'Wczytaj kopię' }))) return
-                  store.replaceAll({ ...data, settings: { ...data.settings, googleApiKey: st.googleApiKey, claudeApiKey: st.claudeApiKey } })
+                  store.replaceAll(hydrate(data))
                   toast({ tone: 'ok', text: 'Wczytano kopię zapasową.' })
                 } catch (err) {
                   toast({ tone: 'error', text: err instanceof Error ? err.message : 'Nie udało się wczytać pliku.' })

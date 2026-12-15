@@ -40,5 +40,5 @@ export function usePlanEval(state: AppState, plan: Plan | null | undefined): Pla
     }
   }, [missingKey]) // eslint-disable-line
 
-  return { problem, ev, loading, error: error ?? (ev?.missingData && !providerReady(state.settings) ? 'Brak klucza Google Maps – nie można policzyć tras. Wpisz klucz w Ustawieniach.' : null), trafficMode: mode.traffic }
+  return { problem, ev, loading, error: error ?? null, trafficMode: mode.traffic }
 }

@@ -93,14 +93,10 @@ export type Plan = {
 
 export type OptimizationMode = 'fast' | 'balanced' | 'quality' | 'distance'
 
-export type MapProvider = 'google' | 'osm'
+export type MapProvider = 'osm'
 
 export type Settings = {
   provider: MapProvider
-  googleApiKey: string
-  claudeApiKey: string
-  claudeModel: string
-  useTraffic: boolean
   fuelPrice?: number // PLN / l
   defaultConsumption?: number // l/100km
   defaultDuration: number

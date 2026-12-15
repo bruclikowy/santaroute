@@ -64,7 +64,7 @@ export default function Visits() {
         description="Godziny wizyt to rezerwacje klientów – aplikacja nigdy ich nie przesuwa. Możesz zmieniać tylko to, który Mikołaj jedzie na daną wizytę."
         actions={
           <>
-            <Link to="/wizyty/import"><Button variant="primary" size="lg" icon={<ImagePlus className="size-5" />}>Dodaj z rezerwacji</Button></Link>
+            <Link to="/wizyty/import"><Button variant="primary" size="lg" icon={<ImagePlus className="size-5" />}>Wczytaj plik z wizytami</Button></Link>
             <Button size="lg" icon={<Plus className="size-5" />} onClick={() => setEditing('new')}>Dodaj wizytę ręcznie</Button>
           </>
         }
@@ -99,7 +99,7 @@ export default function Visits() {
       </div>
 
       {!visits.length ? (
-        <EmptyState icon={<CalendarDays className="size-10" />} title="Brak wizyt na ten dzień" action={<Link to="/wizyty/import"><Button variant="primary" size="lg" icon={<ImagePlus className="size-5" />}>Dodaj z rezerwacji (screenshoty lub plik)</Button></Link>}>
+        <EmptyState icon={<CalendarDays className="size-10" />} title="Brak wizyt na ten dzień" action={<Link to="/wizyty/import"><Button variant="primary" size="lg" icon={<ImagePlus className="size-5" />}>Wczytaj plik z wizytami</Button></Link>}>
           Wgraj zrzuty ekranu z rezerwacjami albo dodaj wizyty ręcznie. Dzień planu zmienisz u góry strony.
         </EmptyState>
       ) : (
@@ -197,6 +197,12 @@ export default function Visits() {
   )
 }
 
+function endOf(start: string, duration: string): string {
+  const st = parseTime(start)
+  const d = Number(duration)
+  return st != null && Number.isInteger(d) && d > 0 && st + d < 24 * 60 ? fmtTime(st + d) : ''
+}
+
 function VisitForm({ visit, onClose }: { visit: Visit | null; onClose: () => void }) {
   const s = useAppState()
   const { toast } = useUi()
@@ -265,9 +271,14 @@ function VisitForm({ visit, onClose }: { visit: Visit | null; onClose: () => voi
         <Field className="md:col-span-6" label="Ulica i numer" required error={errors.street}>{(id) => <Input id={id} value={f.street} onChange={(e) => set({ street: e.target.value })} placeholder="np. ul. Marszałkowska 10/5" />}</Field>
         <Field className="md:col-span-2" label="Kod pocztowy">{(id) => <Input id={id} value={f.postalCode} onChange={(e) => set({ postalCode: e.target.value })} placeholder="00-000" />}</Field>
         <Field className="md:col-span-4" label="Miejscowość" required error={errors.city}>{(id) => <Input id={id} value={f.city} onChange={(e) => set({ city: e.target.value })} />}</Field>
-        <Field className="md:col-span-2" label="Data" required error={errors.date}>{(id) => <Input id={id} type="date" value={f.date} onChange={(e) => set({ date: e.target.value })} />}</Field>
+        <Field className="md:col-span-2" label="Data" required error={errors.date} hint="Domyślnie 24 grudnia">{(id) => <Input id={id} type="date" value={f.date} onChange={(e) => set({ date: e.target.value })} />}</Field>
         <Field className="md:col-span-2" label="Godzina rozpoczęcia" required error={errors.start}>{(id) => <Input id={id} type="time" value={f.start} onChange={(e) => set({ start: e.target.value })} />}</Field>
-        <Field className="md:col-span-2" label="Czas trwania (min)" required error={errors.duration}>
+        <Field className="md:col-span-2" label="Godzina zakończenia" hint="Wpisz koniec albo czas trwania">{(id) => <Input id={id} type="time" value={endOf(f.start, f.duration)} onChange={(e) => {
+          const st = parseTime(f.start)
+          const en = parseTime(e.target.value)
+          if (st != null && en != null && en > st) set({ duration: String(en - st) })
+        }} />}</Field>
+        <Field className="md:col-span-6" label="Czas trwania tej wizyty (min)" required error={errors.duration} hint="Każda wizyta może trwać inaczej – wpisz czas z rezerwacji">
           {(id) => (
             <div className="flex gap-2">
               <Input id={id} inputMode="numeric" value={f.duration} onChange={(e) => set({ duration: e.target.value })} className="w-24" />

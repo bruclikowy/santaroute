@@ -78,7 +78,7 @@ export default function MapPage() {
     return () => {
       cancelled = true
     }
-  }, [ev, origEv, s.settings.provider, s.settings.googleApiKey]) // eslint-disable-line
+  }, [ev, origEv, s.settings.provider]) // eslint-disable-line
 
   const { markers, lines } = useMemo(() => {
     const markers: MapMarker[] = []
@@ -137,7 +137,6 @@ export default function MapPage() {
         </label>
       </div>
       {geomError && <div className="mb-3"><Notice tone="warn">{geomError}</Notice></div>}
-      {!providerReady(s.settings) && <div className="mb-3"><Notice tone="warn">Brak klucza Google Maps – mapa pokazuje OpenStreetMap, a trasy nie są liczone. Uzupełnij klucz w Ustawieniach.</Notice></div>}
 
       <div className="grid gap-5 xl:grid-cols-[1fr_400px]">
         <div className="rounded-2xl border border-line bg-surface p-2 shadow-card">

@@ -126,3 +126,9 @@ export function plural(n: number, one: string, few: string, many: string): strin
   const w = n === 1 ? one : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14) ? few : many
   return `${n} ${w}`
 }
+
+/** Domyślny dzień planu: Wigilia (24 grudnia) bieżącego sezonu. */
+export function defaultPlanDate(today = todayWarsaw()): string {
+  const year = Number(today.slice(0, 4))
+  return today.slice(5) > '12-26' ? `${year + 1}-12-24` : `${year}-12-24`
+}

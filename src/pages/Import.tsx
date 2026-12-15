@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowLeft, CheckCircle2, FileUp, ImagePlus, Trash2, Upload } from 'lucide-react'
+import { ArrowLeft, CheckCircle2, FileUp, Trash2 } from 'lucide-react'
 import clsx from 'clsx'
 import { actions, store, useAppState } from '../lib/store'
-import { extractFromImage, fileToImageInput, hashFile, ExtractionError } from '../lib/extract/claude'
 import { checkDraft, draftToVisit, parseImportFile, toDraft, type Draft, type FieldName } from '../lib/extract/draft'
 import { geocode, visitQuery } from '../lib/geocode'
 import { Badge, Button, Card, Notice, PageHeader, Progress, useUi } from '../components/ui'
 
 const DRAFTS_KEY = 'santaroute:drafts:v1'
-const HASHES_KEY = 'santaroute:imagehashes:v1'
 
 function loadDrafts(): Draft[] {
   try {
@@ -24,10 +22,7 @@ export default function ImportPage() {
   const nav = useNavigate()
   const { toast, confirm } = useUi()
   const [drafts, setDrafts] = useState<Draft[]>(loadDrafts)
-  const [tab, setTab] = useState<'ai' | 'file'>(s.settings.claudeApiKey ? 'ai' : 'file')
   const [busy, setBusy] = useState<{ label: string; done: number; total: number } | null>(null)
-  const [messages, setMessages] = useState<{ tone: 'warn' | 'error'; text: string }[]>([])
-  const imgInput = useRef<HTMLInputElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   // szkice przetrwają odświeżenie strony
@@ -52,43 +47,6 @@ export default function ImportPage() {
         return c.duplicateOf && prev.indexOf(d) === -1 ? { ...d, include: false } : d
       })
     })
-  }
-
-  const onImages = async (files: FileList | null) => {
-    if (!files?.length) return
-    const list = [...files]
-    const known = new Set<string>(JSON.parse(localStorage.getItem(HASHES_KEY) ?? '[]'))
-    const msgs: typeof messages = []
-    setBusy({ label: 'Odczytywanie screenshotów', done: 0, total: list.length })
-    let found = 0
-    for (let i = 0; i < list.length; i++) {
-      const f = list[i]
-      try {
-        const h = await hashFile(f)
-        if (known.has(h)) {
-          const again = await confirm({ title: 'Ten screenshot był już wgrany', message: `Plik „${f.name}” został już wcześniej odczytany. Odczytać go ponownie? (Wizyty, które już są w systemie, i tak zostaną oznaczone jako duplikaty.)`, confirmLabel: 'Odczytaj ponownie' })
-          if (!again) {
-            setBusy({ label: 'Odczytywanie screenshotów', done: i + 1, total: list.length })
-            continue
-          }
-        }
-        const img = await fileToImageInput(f)
-        const { bookings, problems } = await extractFromImage(s.settings.claudeApiKey, s.settings.claudeModel, img, s.currentDate)
-        known.add(h)
-        found += bookings.length
-        if (problems) msgs.push({ tone: 'warn', text: `${f.name}: ${problems}` })
-        if (!bookings.length) msgs.push({ tone: 'warn', text: `${f.name}: nie znaleziono żadnej rezerwacji.` })
-        addRaw(bookings)
-      } catch (e) {
-        msgs.push({ tone: 'error', text: `${f.name}: ${e instanceof ExtractionError ? e.userMessage : 'nie udało się odczytać pliku.'}` })
-        if (e instanceof ExtractionError && /klucz/i.test(e.userMessage)) break
-      }
-      setBusy({ label: 'Odczytywanie screenshotów', done: i + 1, total: list.length })
-    }
-    localStorage.setItem(HASHES_KEY, JSON.stringify([...known]))
-    setBusy(null)
-    setMessages(msgs)
-    if (found) toast({ tone: 'ok', text: `Odczytano ${found} rezerwacji. Sprawdź je poniżej przed zatwierdzeniem.` })
   }
 
   const onFile = async (files: FileList | null) => {
@@ -132,44 +90,8 @@ export default function ImportPage() {
   return (
     <div className="anim-rise">
       <Link to="/wizyty" className="mb-4 inline-flex items-center gap-2 font-semibold text-navy hover:underline"><ArrowLeft className="size-4" /> Wróć do listy wizyt</Link>
-      <PageHeader step="Krok 2–3" title="Dodaj wizyty z rezerwacji" description="Wgraj zrzuty ekranu z rezerwacjami. Odczytane dane zawsze sprawdzasz i zatwierdzasz sam – nic nie trafia do planu bez Twojej zgody." />
+      <PageHeader step="Krok 2–3" title="Dodaj wizyty z rezerwacji" description="Wczytaj plik z wizytami (z Excela albo przygotowany przez asystenta ze screenshotów). Dane zawsze sprawdzasz i zatwierdzasz sam – nic nie trafia do planu bez Twojej zgody." />
 
-      <div className="mb-5 flex gap-2" role="tablist">
-        {[
-          ['ai', 'Screenshoty (odczyt przez AI)'],
-          ['file', 'Plik z wizytami (Excel CSV / JSON)'],
-        ].map(([k, l]) => (
-          <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k as 'ai' | 'file')}
-            className={clsx('h-11 rounded-xl px-5 font-semibold', tab === k ? 'bg-navy text-white' : 'border border-line-strong bg-white text-ink-2 hover:bg-navy-50')}>
-            {l}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'ai' ? (
-        <Card>
-          {!s.settings.claudeApiKey ? (
-            <Notice tone="warn" title="Odczyt AI wymaga klucza Claude API" action={<Link to="/ustawienia"><Button size="sm">Przejdź do Ustawień</Button></Link>}>
-              Wpisz klucz w Ustawieniach (sekcja „Odczyt screenshotów”). Bez klucza możesz zaimportować plik z wizytami w drugiej zakładce.
-            </Notice>
-          ) : (
-            <div
-              className="flex flex-col items-center rounded-2xl border-2 border-dashed border-line-strong bg-paper px-6 py-12 text-center"
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault()
-                onImages(e.dataTransfer.files)
-              }}
-            >
-              <ImagePlus className="size-12 text-navy/60" aria-hidden />
-              <div className="mt-3 text-lg font-semibold">Przeciągnij tu screenshoty albo wybierz z komputera</div>
-              <p className="mt-1 text-ink-2">PNG lub JPG, można kilka naraz. Każdy obraz jest wysyłany do Claude API wyłącznie w celu odczytu.</p>
-              <input ref={imgInput} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(e) => { onImages(e.target.files); e.target.value = '' }} />
-              <Button className="mt-5" variant="primary" size="lg" icon={<Upload className="size-5" />} onClick={() => imgInput.current?.click()} disabled={!!busy}>Dodaj screenshoty</Button>
-            </div>
-          )}
-        </Card>
-      ) : (
         <Card>
           <div className="flex flex-wrap items-center gap-5">
             <div className="flex-1">
@@ -179,18 +101,16 @@ export default function ImportPage() {
             <Button variant="primary" size="lg" icon={<FileUp className="size-5" />} onClick={() => fileInput.current?.click()}>Wybierz plik</Button>
           </div>
         </Card>
-      )}
 
       {busy && (
         <div className="mt-5"><Card><div className="mb-2 font-semibold">{busy.label}… {busy.done} z {busy.total}</div><Progress value={busy.total ? busy.done / busy.total : null} /></Card></div>
       )}
-      {messages.length > 0 && <div className="mt-5 space-y-2">{messages.map((m, i) => <Notice key={i} tone={m.tone}>{m.text}</Notice>)}</div>}
 
       {drafts.length > 0 && (
         <div className="mt-7">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 className="text-xl font-bold">Sprawdź odczytane wizyty ({drafts.length})</h2>
+              <h2 className="text-xl font-bold">Sprawdź wczytane wizyty ({drafts.length})</h2>
               <p className="text-ink-2">Pola na <span className="rounded bg-gold-50 px-1 text-gold">żółto</span> wymagają sprawdzenia, na <span className="rounded bg-berry-50 px-1 text-berry">czerwono</span> – poprawienia. Kliknij pole, aby je zmienić.</p>
             </div>
             <div className="flex gap-3">

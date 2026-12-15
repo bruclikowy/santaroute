@@ -1,8 +1,7 @@
-// Dostawcy danych geograficznych: Google (domyślny) i OpenStreetMap (OSRM + Nominatim, zapasowy).
-// Wszystkie odległości i czasy pochodzą z prawdziwej sieci dróg dostawcy.
-import { importLibrary, setOptions } from '@googlemaps/js-api-loader'
+// Dostawca danych geograficznych: darmowe OpenStreetMap (OSRM – trasy, Nominatim – adresy).
+// Bez kluczy i opłat. Wszystkie odległości i czasy pochodzą z prawdziwej sieci dróg.
 import type { Geo, GeoCandidate, LatLng, Settings } from '../types'
-import { decodePolyline, haversine } from './geo'
+import { haversine } from './geo'
 
 export class ProviderError extends Error {
   userMessage: string
@@ -15,152 +14,13 @@ export class ProviderError extends Error {
 export type MatrixCell = { seconds: number; meters: number } | null
 
 export interface RoutingProvider {
-  id: 'google' | 'osm'
+  id: 'osm'
   /** Czy dostawca podaje czasy z uwzględnieniem ruchu dla wybranej godziny wyjazdu. */
   supportsTraffic: boolean
   maxMatrix: { origins: number; destinations: number; elements: number }
   matrix(origins: LatLng[], destinations: LatLng[], departure: Date | null): Promise<MatrixCell[][]>
   route(points: LatLng[], departure: Date | null): Promise<{ path: LatLng[]; legs: { seconds: number; meters: number }[] }>
   geocode(query: string): Promise<Geo>
-}
-
-// ---------------- Google ----------------
-
-let googleKeyLoaded: string | null = null
-
-export async function loadGoogle(key: string) {
-  if (!key) throw new ProviderError('Brak klucza Google Maps. Wpisz go w Ustawieniach.')
-  if (googleKeyLoaded && googleKeyLoaded !== key) {
-    throw new ProviderError('Zmieniono klucz Google Maps – odśwież stronę (F5), aby go użyć.')
-  }
-  if (!googleKeyLoaded) {
-    setOptions({ key, v: 'weekly', language: 'pl', region: 'PL' })
-    googleKeyLoaded = key
-  }
-  return importLibrary('maps')
-}
-
-function parseDurationSec(s: string | undefined): number | null {
-  if (!s) return null
-  const m = s.match(/^([\d.]+)s$/)
-  return m ? Number(m[1]) : null
-}
-
-async function googleFetch(url: string, key: string, fieldMask: string, body: unknown) {
-  let res: Response
-  try {
-    res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': fieldMask },
-      body: JSON.stringify(body),
-    })
-  } catch (e) {
-    throw new ProviderError('Brak połączenia z Google Routes API. Sprawdź internet.', String(e))
-  }
-  if (!res.ok) {
-    const txt = await res.text().catch(() => '')
-    if (res.status === 403 || res.status === 401)
-      throw new ProviderError('Google odrzucił klucz API dla Routes API. Upewnij się, że „Routes API” jest włączone, a klucz pozwala na ten adres strony.', txt)
-    if (res.status === 429) throw new ProviderError('Przekroczono limit zapytań Google. Odczekaj chwilę i spróbuj ponownie.', txt)
-    throw new ProviderError(`Błąd Google Routes API (${res.status}).`, txt)
-  }
-  return res.json()
-}
-
-export function googleProvider(settings: Settings): RoutingProvider {
-  const key = settings.googleApiKey.trim()
-  const toWaypoint = (p: LatLng) => ({ waypoint: { location: { latLng: { latitude: p.lat, longitude: p.lng } } } })
-  return {
-    id: 'google',
-    supportsTraffic: true,
-    maxMatrix: { origins: 25, destinations: 25, elements: 625 },
-    async matrix(origins, destinations, departure) {
-      const body: Record<string, unknown> = {
-        origins: origins.map(toWaypoint),
-        destinations: destinations.map(toWaypoint),
-        travelMode: 'DRIVE',
-        routingPreference: departure ? 'TRAFFIC_AWARE' : 'TRAFFIC_UNAWARE',
-      }
-      if (departure) body.departureTime = departure.toISOString()
-      const data = (await googleFetch(
-        'https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix',
-        key,
-        'originIndex,destinationIndex,duration,distanceMeters,status,condition',
-        body,
-      )) as { originIndex?: number; destinationIndex?: number; duration?: string; distanceMeters?: number; condition?: string }[]
-      const out: MatrixCell[][] = origins.map(() => destinations.map(() => null))
-      for (const el of data) {
-        const sec = parseDurationSec(el.duration)
-        if (el.condition !== 'ROUTE_EXISTS' || sec == null) continue
-        out[el.originIndex ?? 0][el.destinationIndex ?? 0] = { seconds: sec, meters: el.distanceMeters ?? 0 }
-      }
-      return out
-    },
-    async route(points, departure) {
-      if (points.length < 2) return { path: points, legs: [] }
-      const body: Record<string, unknown> = {
-        origin: toWaypoint(points[0]).waypoint,
-        destination: toWaypoint(points[points.length - 1]).waypoint,
-        intermediates: points.slice(1, -1).map((p) => toWaypoint(p).waypoint),
-        travelMode: 'DRIVE',
-        routingPreference: departure ? 'TRAFFIC_AWARE' : 'TRAFFIC_UNAWARE',
-        polylineQuality: 'OVERVIEW',
-      }
-      if (departure) body.departureTime = departure.toISOString()
-      const data = (await googleFetch('https://routes.googleapis.com/directions/v2:computeRoutes', key, 'routes.legs.duration,routes.legs.distanceMeters,routes.polyline.encodedPolyline', body)) as {
-        routes?: { legs?: { duration?: string; distanceMeters?: number }[]; polyline?: { encodedPolyline?: string } }[]
-      }
-      const r = data.routes?.[0]
-      if (!r) throw new ProviderError('Google nie znalazł trasy przejazdu dla tych punktów.')
-      return {
-        path: r.polyline?.encodedPolyline ? decodePolyline(r.polyline.encodedPolyline) : points,
-        legs: (r.legs ?? []).map((l) => ({ seconds: parseDurationSec(l.duration) ?? 0, meters: l.distanceMeters ?? 0 })),
-      }
-    },
-    async geocode(query) {
-      await loadGoogle(key)
-      const { Geocoder } = (await importLibrary('geocoding')) as google.maps.GeocodingLibrary
-      const geocoder = new Geocoder()
-      try {
-        const res = await geocoder.geocode({ address: query, region: 'pl', componentRestrictions: { country: 'PL' } })
-        return interpretGoogle(query, res.results)
-      } catch (e) {
-        const code = (e as { code?: string })?.code ?? String(e)
-        if (code.includes('ZERO_RESULTS')) return { status: 'not_found', query, message: 'Nie znaleziono takiego adresu.' }
-        if (code.includes('REQUEST_DENIED'))
-          return { status: 'error', query, message: 'Google odrzucił zapytanie (włącz „Geocoding API” dla klucza).' }
-        return { status: 'error', query, message: 'Błąd geokodowania. Spróbuj ponownie.' }
-      }
-    },
-  }
-}
-
-function interpretGoogle(query: string, results: google.maps.GeocoderResult[]): Geo {
-  if (!results.length) return { status: 'not_found', query, message: 'Nie znaleziono takiego adresu.' }
-  const candidates: GeoCandidate[] = results.slice(0, 5).map((r) => {
-    const precise = ['ROOFTOP', 'RANGE_INTERPOLATED'].includes(String(r.geometry.location_type)) || r.types.includes('street_address') || r.types.includes('premise')
-    return { label: r.formatted_address, location: { lat: r.geometry.location.lat(), lng: r.geometry.location.lng() }, precise }
-  })
-  const best = results[0]
-  const hasPostal = best.address_components.some((c) => c.types.includes('postal_code'))
-  if (results.length > 1) return { status: 'ambiguous', query, candidates, location: candidates[0].location, formatted: candidates[0].label, message: 'Znaleziono kilka miejsc – wybierz właściwe.' }
-  if (!candidates[0].precise || best.partial_match)
-    return {
-      status: 'approximate',
-      query,
-      candidates,
-      location: candidates[0].location,
-      formatted: candidates[0].label,
-      message: best.partial_match ? 'Adres dopasowany tylko częściowo – sprawdź numer domu i miasto.' : 'Znaleziono tylko przybliżoną lokalizację (bez dokładnego numeru).',
-    }
-  return {
-    status: 'ok',
-    query,
-    candidates,
-    location: candidates[0].location,
-    formatted: candidates[0].label,
-    message: hasPostal ? undefined : 'Uwaga: brak kodu pocztowego w wyniku.',
-  }
 }
 
 // ---------------- OpenStreetMap (OSRM + Nominatim) ----------------
@@ -242,17 +102,15 @@ async function fetchRetry(url: string, tries = 3): Promise<Response> {
       await new Promise((r) => setTimeout(r, 3000 * (i + 1)))
     }
   }
-  throw new ProviderError('Darmowy serwer OpenStreetMap chwilowo odmawia (zbyt wiele zapytań lub brak połączenia). Odczekaj minutę i spróbuj ponownie – albo dodaj klucz Google Maps w Ustawieniach.', String(last))
+  throw new ProviderError('Darmowy serwer OpenStreetMap chwilowo odmawia (zbyt wiele zapytań lub brak połączenia). Odczekaj minutę i spróbuj ponownie.', String(last))
 }
 
-export function getProvider(settings: Settings): RoutingProvider {
-  if (settings.provider === 'google') {
-    if (!settings.googleApiKey.trim()) throw new ProviderError('Brak klucza Google Maps. Wpisz go w Ustawieniach albo wybierz mapy OpenStreetMap.')
-    return googleProvider(settings)
-  }
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function getProvider(_settings?: Settings): RoutingProvider {
   return osmProvider()
 }
 
-export function providerReady(settings: Settings): boolean {
-  return settings.provider === 'osm' || !!settings.googleApiKey.trim()
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function providerReady(_settings?: Settings): boolean {
+  return true
 }

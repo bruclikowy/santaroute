@@ -3,7 +3,7 @@
 // koordynatora, poza zapytaniami do dostawcy map / AI, które koordynator włączył.
 import { useSyncExternalStore } from 'react'
 import type { AppState, Driver, Plan, Settings, Visit } from './types'
-import { todayWarsaw } from './time'
+import { defaultPlanDate } from './time'
 
 export const STORAGE_KEY = 'santaroute:v1'
 const UNDO_LIMIT = 40
@@ -11,16 +11,8 @@ const UNDO_LIMIT = 40
 export const DRIVER_COLORS = ['#2563eb', '#c2410c', '#15803d', '#9333ea', '#be123c', '#0e7490', '#a16207', '#4338ca', '#db2777', '#065f46']
 
 export function defaultSettings(): Settings {
-  const envKey = (import.meta.env?.VITE_GOOGLE_MAPS_API_KEY as string | undefined) ?? ''
   return {
-    // domyślnie darmowe mapy OpenStreetMap; Google tylko gdy jest klucz
-    provider: envKey ? 'google' : 'osm',
-    // Opcjonalnie: klucz Google wbudowany przy budowaniu (VITE_GOOGLE_MAPS_API_KEY).
-    // Taki klucz jest widoczny publicznie – MUSI mieć ograniczenie do adresu strony.
-    googleApiKey: envKey,
-    claudeApiKey: '',
-    claudeModel: 'claude-opus-5-5',
-    useTraffic: true,
+    provider: 'osm', // darmowe OpenStreetMap, bez kluczy
     fuelPrice: undefined,
     defaultConsumption: undefined,
     defaultDuration: 30,
@@ -41,7 +33,7 @@ export function emptyState(): AppState {
     plans: [],
     activePlanId: null,
     originalPlanId: null,
-    currentDate: todayWarsaw(),
+    currentDate: defaultPlanDate(), // wszystkie wizyty są 24 grudnia
     settings: defaultSettings(),
   }
 }
@@ -56,15 +48,19 @@ export function hydrate(raw: unknown): AppState {
   const base = emptyState()
   if (!raw || typeof raw !== 'object') return base
   const r = raw as Partial<AppState>
-  const settings = { ...base.settings, ...(r.settings ?? {}) }
-  // Google bez klucza nie działa – przełącz na darmowe OpenStreetMap
-  if (settings.provider === 'google' && !settings.googleApiKey?.trim()) settings.provider = 'osm'
+  const settings = { ...base.settings, ...(r.settings ?? {}), provider: 'osm' as const }
+  // pozostałości po starszej wersji (klucze API) – usuń z zapisanych danych
+  for (const k of ['googleApiKey', 'claudeApiKey', 'claudeModel', 'useTraffic']) delete (settings as Record<string, unknown>)[k]
+  const visits = Array.isArray(r.visits) ? r.visits : []
+  // zapamiętany dzień bez żadnych wizyt -> wróć do 24 grudnia
+  const currentDate = r.currentDate && visits.some((v) => v.date === r.currentDate) ? r.currentDate : base.currentDate
   return {
     ...base,
     ...r,
+    currentDate,
     version: 1,
     drivers: Array.isArray(r.drivers) ? r.drivers : [],
-    visits: Array.isArray(r.visits) ? r.visits : [],
+    visits,
     plans: Array.isArray(r.plans) ? r.plans : [],
     settings,
   }

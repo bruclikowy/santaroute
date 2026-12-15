@@ -7,11 +7,9 @@ import type { Problem } from './problem'
 import { pairKey } from '../optimizer/solve'
 import { departFromVisit, departToVisit, travelCache, travelKey, type ArcRequest, type TravelCache, type TravelMode } from './travel'
 
-/** Czy dla danej daty użyć prognozy ruchu. Google przyjmuje tylko przyszłe godziny wyjazdu,
- *  więc dla dzisiejszej daty i dni minionych używamy standardowych czasów (i tak to pokazujemy). */
-export function travelModeFor(settings: Settings, date: string, now = Date.now()): TravelMode {
-  const traffic = settings.provider === 'google' && settings.useTraffic && warsawToDate(date, 0).getTime() > now
-  return { provider: settings.provider, traffic, date }
+/** OpenStreetMap nie podaje prognozy korków – zawsze standardowe czasy przejazdu. */
+export function travelModeFor(settings: Settings, date: string): TravelMode {
+  return { provider: settings.provider, traffic: false, date }
 }
 
 export type FetchProgress = (done: number, total: number) => void

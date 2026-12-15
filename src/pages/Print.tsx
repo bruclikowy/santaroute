@@ -153,7 +153,7 @@ const Schedule = forwardRef<HTMLDivElement, { state: AppState; route: RouteEval;
           Nawigacja Google Maps: {links.map((l, i) => <a key={i} href={l.url} className="mr-2 text-navy underline">{links.length > 1 ? `część ${i + 1}` : 'otwórz trasę'}</a>)}
         </div>
       )}
-      <div className="mt-4 text-[11px] text-black/50">Godziny wizyt są ustalone z klientami. Czasy dojazdu są szacunkowe ({state.settings.provider === 'google' ? 'Google Maps' : 'OpenStreetMap'}). Wygenerowano w SantaRoute.</div>
+      <div className="mt-4 text-[11px] text-black/50">Godziny wizyt są ustalone z klientami. Czasy dojazdu są szacunkowe (OpenStreetMap, bez korków). Wygenerowano w SantaRoute.</div>
     </div>
   )
 })

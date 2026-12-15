@@ -4,16 +4,15 @@ import { defineConfig, type Plugin } from 'vite'
 
 // Polityka bezpieczeństwa treści (CSP) – tylko w wersji produkcyjnej.
 // GitHub Pages nie pozwala ustawiać nagłówków HTTP, więc CSP trafia do <meta>.
-// Dozwolone są wyłącznie: Google Maps, OpenStreetMap (mapa, OSRM, Nominatim) i API Claude.
+// Dozwolone są wyłącznie darmowe serwery OpenStreetMap (mapa, OSRM, Nominatim).
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval' blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com https://*.googleusercontent.com",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com",
-  "img-src 'self' data: blob: https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.googleusercontent.com https://*.ggpht.com https://*.tile.openstreetmap.org",
-  "connect-src 'self' data: blob: https://*.googleapis.com https://*.google.com https://*.gstatic.com https://router.project-osrm.org https://nominatim.openstreetmap.org https://api.anthropic.com",
+  "script-src 'self' 'wasm-unsafe-eval'",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
+  "img-src 'self' data: blob: https://*.tile.openstreetmap.org",
+  "connect-src 'self' data: blob: https://router.project-osrm.org https://nominatim.openstreetmap.org",
   "worker-src 'self' blob:",
-  'frame-src https://*.google.com',
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

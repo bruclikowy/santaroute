@@ -35,9 +35,7 @@ export function visitsToCsv(visits: Visit[], drivers: Driver[], assignments: Rec
 }
 
 export function backupJson(state: AppState): string {
-  // klucze API nie trafiają do kopii zapasowej
-  const safe = { ...state, settings: { ...state.settings, googleApiKey: '', claudeApiKey: '' } }
-  return JSON.stringify({ app: 'SantaRoute', exportedAt: new Date().toISOString(), state: safe }, null, 2)
+  return JSON.stringify({ app: 'SantaRoute', exportedAt: new Date().toISOString(), state }, null, 2)
 }
 
 export function parseBackup(text: string): AppState {

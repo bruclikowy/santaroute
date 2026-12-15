@@ -62,7 +62,7 @@ export default function Stats() {
           )}
           {orig.ev!.issueCount > 0 && <div className="mt-3"><Notice tone="info">Plan oryginalny zawiera {orig.ev!.issueCount} konfliktów (np. nakładające się wizyty) – w praktyce nie dałoby się go zrealizować bez zmian.</Notice></div>}
           <p className="mt-3 text-sm text-muted">
-            Kilometry i czas jazdy są obliczone z danych {s.settings.provider === 'google' ? 'Google' : 'OpenStreetMap'} {cur.trafficMode ? '(z prognozą ruchu)' : '(bez prognozy korków)'} – to szacunki planu, a nie pomiar przejazdów. Paliwo, pieniądze i CO₂ są szacunkami wyliczonymi z podanego spalania i ceny.
+            Kilometry i czas jazdy są obliczone z danych OpenStreetMap (bez korków) – to szacunki planu, a nie pomiar przejazdów. Paliwo, pieniądze i CO₂ są szacunkami wyliczonymi z podanego spalania i ceny.
           </p>
 
           <div className="mt-6 flex justify-end">
