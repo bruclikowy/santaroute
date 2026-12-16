@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, CalendarDays, Check, ImagePlus, Lock, Pencil, Plus, Search, Trash2, Download, Printer } from 'lucide-react'
+import { AlertTriangle, CalendarDays, Check, ImagePlus, Lock, Pencil, Plus, Search, Trash2, Download, Printer, X } from 'lucide-react'
 import clsx from 'clsx'
 import type { Geo, Visit } from '../lib/types'
 import { actions, planForDate, store, useAppState } from '../lib/store'
@@ -11,6 +11,7 @@ import { visitsToCsv, download, safeFilename } from '../lib/export/files'
 import { normalizePostal } from '../lib/extract/draft'
 import { Badge, Button, EmptyState, Field, Input, Modal, Notice, PageHeader, Progress, Select, Textarea, useUi } from '../components/ui'
 import { ConfirmLocation, GeoBadge } from '../components/AddressStatus'
+import { DriverFilterHeader, UNASSIGNED } from '../components/DriverFilter'
 
 const DURATIONS = [10, 15, 20, 30, 45, 60]
 
@@ -19,8 +20,8 @@ export default function Visits() {
   const { confirm, toast } = useUi()
   const [q, setQ] = useState('')
   const [allDays, setAllDays] = useState(false)
-  // filtr Mikołaja: '' = wszyscy, '-' = bez Mikołaja, inaczej id kierowcy
-  const [driverFilter, setDriverFilter] = useState('')
+  // filtr Mikołajów (nagłówek kolumny): pusty = wszyscy, UNASSIGNED = bez Mikołaja, inaczej id kierowców
+  const [driverFilter, setDriverFilter] = useState<Set<string>>(new Set())
   const [editing, setEditing] = useState<Visit | 'new' | null>(null)
   const [geoFix, setGeoFix] = useState<Visit | null>(null)
   const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null)
@@ -39,13 +40,22 @@ export default function Visits() {
       .filter((v) => allDays || v.date === s.currentDate)
       .filter((v) => !needle || [v.customerName, v.street, v.city, v.phone, v.postalCode].join(' ').toLowerCase().includes(needle))
       .filter((v) => {
-        if (!driverFilter) return true
+        if (!driverFilter.size) return true
         const d = plan?.assignments[v.id] ?? null
-        return driverFilter === '-' ? !d : d === driverFilter
+        return driverFilter.has(d ?? UNASSIGNED)
       })
       .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)
   }, [s.visits, s.currentDate, q, allDays, driverFilter, plan])
-  const filterDriver = s.drivers.find((d) => d.id === driverFilter)
+  const filterDriver = driverFilter.size === 1 ? s.drivers.find((d) => driverFilter.has(d.id)) : undefined
+  const driverCounts = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const v of s.visits) {
+      if (!allDays && v.date !== s.currentDate) continue
+      const k = plan?.assignments[v.id] ?? UNASSIGNED
+      m.set(k, (m.get(k) ?? 0) + 1)
+    }
+    return m
+  }, [s.visits, s.currentDate, allDays, plan])
 
   const unchecked = s.visits.filter((v) => v.date === s.currentDate && v.status !== 'cancelled' && !geoUsable(v.geo) && v.geo.status !== 'ambiguous' && v.geo.status !== 'approximate')
   const needConfirm = s.visits.filter((v) => v.date === s.currentDate && !geoUsable(v.geo) && (v.geo.status === 'ambiguous' || v.geo.status === 'approximate'))
@@ -96,14 +106,15 @@ export default function Visits() {
           <Search className="pointer-events-none absolute top-3 left-3 size-5 text-muted" aria-hidden />
           <Input aria-label="Szukaj wizyty" placeholder="Szukaj: klient, adres, telefon…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" />
         </div>
-        <Select aria-label="Filtruj według Mikołaja" value={driverFilter} onChange={(e) => setDriverFilter(e.target.value)} className="w-64">
-          <option value="">Wszyscy Mikołaje</option>
-          <option value="-">Bez Mikołaja (nieprzypisane)</option>
-          {s.drivers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-        </Select>
         <label className="flex items-center gap-2 text-[0.95rem]">
           <input type="checkbox" className="size-5" checked={allDays} onChange={(e) => setAllDays(e.target.checked)} /> Pokaż wszystkie dni
         </label>
+        {driverFilter.size > 0 && (
+          <span className="inline-flex items-center gap-2 rounded-full bg-navy-50 px-3 py-1.5 text-[0.92rem] text-navy">
+            Mikołaj: {[...driverFilter].map((id) => (id === UNASSIGNED ? 'bez Mikołaja' : s.drivers.find((d) => d.id === id)?.name ?? '?')).join(', ')}
+            <button type="button" aria-label="Wyczyść filtr Mikołaja" className="rounded-full p-0.5 hover:bg-white" onClick={() => setDriverFilter(new Set())}><X className="size-4" /></button>
+          </span>
+        )}
         <div className="flex-1" />
         <span className="text-ink-2">{visits.length} wizyt</span>
         {filterDriver && (
@@ -114,9 +125,9 @@ export default function Visits() {
         </Button>
       </div>
 
-      {!visits.length && (driverFilter || q.trim()) ? (
-        <EmptyState icon={<Search className="size-10" />} title="Brak wizyt dla wybranego filtra" action={<Button onClick={() => { setDriverFilter(''); setQ('') }}>Pokaż wszystkie wizyty</Button>}>
-          {driverFilter && driverFilter !== '-' && !plan ? 'Najpierw zaplanuj trasy (Optymalizacja) – wtedy wizyty będą miały Mikołajów.' : 'Zmień filtr albo wyszukiwanie.'}
+      {!visits.length && (driverFilter.size > 0 || q.trim()) ? (
+        <EmptyState icon={<Search className="size-10" />} title="Brak wizyt dla wybranego filtra" action={<Button onClick={() => { setDriverFilter(new Set()); setQ('') }}>Pokaż wszystkie wizyty</Button>}>
+          {driverFilter.size > 0 && !plan ? 'Najpierw zaplanuj trasy (Optymalizacja) – wtedy wizyty będą miały Mikołajów.' : 'Zmień filtr albo wyszukiwanie.'}
         </EmptyState>
       ) : !visits.length ? (
         <EmptyState icon={<CalendarDays className="size-10" />} title="Brak wizyt na ten dzień" action={<Link to="/wizyty/import"><Button variant="primary" size="lg" icon={<ImagePlus className="size-5" />}>Wczytaj plik z wizytami</Button></Link>}>
@@ -131,7 +142,7 @@ export default function Visits() {
                 <th className="px-4 py-3">Godzina</th>
                 <th className="px-4 py-3">Klient</th>
                 <th className="px-4 py-3">Adres</th>
-                <th className="px-4 py-3">Mikołaj</th>
+                <th className="px-4 py-3"><DriverFilterHeader drivers={s.drivers} selected={driverFilter} onChange={setDriverFilter} counts={driverCounts} /></th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Akcje</th>
               </tr>

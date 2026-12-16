@@ -52,7 +52,7 @@ export function AutoReoptimizer() {
     if (!s.settings.autoReoptimize || !plan || plan.kind !== 'optimized' || plan.id === s.originalPlanId) return
     if (!pending.total || r.running || geocodingInProgress || failedKey.current === key) return
     const t = setTimeout(async () => {
-      const mode = s.settings.defaultMode === 'quality' ? 'balanced' : s.settings.defaultMode
+      const mode = s.settings.defaultMode === 'distance' ? 'quality' : s.settings.defaultMode
       const sum = await runner.start(mode, 'incremental')
       if (!sum) {
         failedKey.current = key // nie ponawiaj w kółko tego samego, aż dane się zmienią

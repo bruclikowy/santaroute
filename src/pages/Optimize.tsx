@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, Clock, History, Map as MapIcon, Printer, R
 import type { AppState, OptimizationMode, Plan } from '../lib/types'
 import { actions, activeDrivers, planForDate, useAppState } from '../lib/store'
 import { runner, useRunner } from '../lib/optimizer/runner'
-import { MODES } from '../lib/optimizer/solve'
+import { MODES, VISIBLE_MODES } from '../lib/optimizer/solve'
 import { explainUnassigned, peakConcurrency } from '../lib/routing/problem'
 import { travelCache } from '../lib/routing/travel'
 import { travelModeFor } from '../lib/routing/fetch'
@@ -14,9 +14,9 @@ import { Badge, Button, Card, DriverDot, Notice, PageHeader, Progress, Select, u
 import { RoutesTable } from '../components/RoutesTable'
 
 const MODE_HELP: Record<OptimizationMode, string> = {
-  fast: 'Wynik w kilka sekund. Dobre do szybkiego podglądu.',
-  balanced: 'Zalecane. Najkrótszy czas jazdy, a przy okazji unika sytuacji, w której jeden Mikołaj jeździ dużo więcej niż inni.',
-  quality: 'Najdłuższe szukanie (do minuty) i więcej rozważanych połączeń. Dla dużych planów.',
+  quality: 'Zalecane. Najpierw jak najwięcej wizyt w grafiku, potem jak najmniej czasu w samochodzie. Paliwo i kilometry się nie liczą. Szuka do minuty.',
+  fast: 'Ten sam cel, ale wynik w kilka sekund – do szybkiego podglądu.',
+  balanced: 'Też najwięcej wizyt, ale pilnuje, żeby żaden Mikołaj nie jeździł dużo więcej niż inni (łącznie trochę więcej jazdy).',
   distance: 'Minimalizuje przejechane kilometry zamiast czasu jazdy.',
 }
 
@@ -72,7 +72,7 @@ export default function Optimize() {
 
   return (
     <div className="anim-rise">
-      <PageHeader step="Krok 5" title="Optymalizacja tras" description="Aplikacja rozdziela wizyty między wszystkich Mikołajów naraz, tak aby łącznie jeździli jak najkrócej. Godziny wizyt i godziny pracy są zawsze zachowane." />
+      <PageHeader step="Krok 5" title="Optymalizacja tras" description="Aplikacja rozdziela wizyty między wszystkich Mikołajów naraz: najpierw tak, żeby zmieściło się jak najwięcej wizyt, potem tak, żeby jak najmniej czasu spędzali w samochodzie. Godziny wizyt i godziny pracy są zawsze zachowane." />
 
       <div className="grid gap-6 xl:grid-cols-[1.1fr_1fr]">
         <Card title="Uruchom optymalizację">
@@ -80,8 +80,8 @@ export default function Optimize() {
             <div>
               <label htmlFor="mode" className="mb-1.5 block font-semibold">Tryb</label>
               <Select id="mode" value={mode} onChange={(e) => setMode(e.target.value as OptimizationMode)}>
-                {(Object.keys(MODES) as OptimizationMode[]).map((m) => (
-                  <option key={m} value={m}>{MODES[m].label}{m === 'balanced' ? ' (zalecana)' : ''}</option>
+                {[...VISIBLE_MODES, ...(VISIBLE_MODES.includes(mode) ? [] : [mode])].map((m) => (
+                  <option key={m} value={m}>{MODES[m].label}{m === 'quality' ? ' (zalecana)' : ''}</option>
                 ))}
               </Select>
               <p className="mt-1.5 text-[0.92rem] text-ink-2">{MODE_HELP[mode]}</p>

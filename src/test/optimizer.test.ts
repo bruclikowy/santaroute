@@ -44,22 +44,23 @@ function bruteForce(p: Problem) {
     const ev = evaluatePlan(testLookup, p, a)
     if (ev.issueCount > 0) continue
     const un = ev.unassigned.length
-    const drive = ev.routes.reduce((s, r) => s + r.driveSeconds + 0.02 * r.meters, 0)
+    const drive = ev.routes.reduce((s, r) => s + r.driveSeconds, 0)
     if (un < best.un || (un === best.un && drive < best.drive)) best = { un, drive }
   }
   return best
 }
 
 describe('optymalizator VRPTW (stałe godziny wizyt)', () => {
-  it('na małych instancjach daje wynik równy pełnemu przeglądowi (dowód optymalności)', () => {
+  it('na małych instancjach daje wynik równy pełnemu przeglądowi (max wizyt, potem min czasu jazdy)', () => {
     for (let seed = 1; seed <= 6; seed++) {
-      const p = randomProblem(seed, 6, 2)
+      // 7 wizyt i 2 Mikołajów – zwykle nie wszystko się mieści, więc liczy się też maksymalna liczba wizyt
+      const p = randomProblem(seed, 7, 2)
       const out = solve({ problem: p, lookup: testLookup, candidateArcsOnly: false, mode: 'quality', traffic: false, highs })
       const ev = assertHardConstraints(p, out.assignments)
       const bf = bruteForce(p)
       expect(ev.unassigned.length).toBe(bf.un)
-      const drive = ev.routes.reduce((s, r) => s + r.driveSeconds + 0.02 * r.meters, 0)
-      expect(drive).toBeLessThanOrEqual(bf.drive + 2) // zaokrąglenia współczynników
+      const drive = ev.routes.reduce((s, r) => s + r.driveSeconds, 0)
+      expect(drive).toBeLessThanOrEqual(bf.drive + 1) // zaokrąglenia
       expect(out.meta.provenOptimal).toBe(true)
     }
   })

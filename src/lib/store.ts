@@ -17,7 +17,7 @@ export function defaultSettings(): Settings {
     defaultConsumption: undefined,
     defaultDuration: 20,
     bufferMinutes: 5,
-    defaultMode: 'balanced',
+    defaultMode: 'quality',
     currency: 'PLN',
     timeZone: 'Europe/Warsaw',
     co2PerLiter: 2.3,
@@ -58,6 +58,11 @@ export function hydrate(raw: unknown): AppState {
   if ((s2.settingsRev ?? 0) < 2) {
     if (s2.defaultDuration === 30) s2.defaultDuration = 20
     s2.settingsRev = 2
+  }
+  // jednorazowo: nowy zalecany tryb „najwięcej wizyt, najmniej jazdy”
+  if ((s2.settingsRev ?? 0) < 3) {
+    if (s2.defaultMode === 'balanced' || s2.defaultMode === 'distance') s2.defaultMode = 'quality'
+    s2.settingsRev = 3
   }
   const visits = Array.isArray(r.visits) ? r.visits : []
   // zapamiętany dzień bez żadnych wizyt -> wróć do 24 grudnia

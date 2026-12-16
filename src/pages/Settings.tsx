@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Database, Map, Upload, Fuel, Trash2 } from 'lucide-react'
 import type { OptimizationMode } from '../lib/types'
 import { actions, emptyState, hydrate, store, useAppState } from '../lib/store'
-import { MODES } from '../lib/optimizer/solve'
+import { MODES, VISIBLE_MODES } from '../lib/optimizer/solve'
 import { travelCache } from '../lib/routing/travel'
 import { backupJson, download, parseBackup } from '../lib/export/files'
 import { demoDrivers, demoVisits } from '../lib/demo'
@@ -72,7 +72,7 @@ export default function SettingsPage() {
             <Field label="Bufor na parkowanie i dojście (min)" hint="Doliczany przed każdą wizytą">{(id) => <Input id={id} inputMode="numeric" value={st.bufferMinutes} onChange={(e) => actions.updateSettings({ bufferMinutes: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} />}</Field>
             <Field label="Cena paliwa (zł / litr)" hint="Potrzebna do wyliczenia oszczędności w złotówkach">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.fuelPrice ?? ''} placeholder="np. 6,29" onBlur={(e) => actions.updateSettings({ fuelPrice: num(e.target.value) })} />}</Field>
             <Field label="Domyślne spalanie (l/100 km)" hint="Gdy Mikołaj nie ma podanego własnego">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.defaultConsumption ?? ''} placeholder="np. 7,5" onBlur={(e) => actions.updateSettings({ defaultConsumption: num(e.target.value) })} />}</Field>
-            <Field label="Domyślny tryb optymalizacji">{(id) => <Select id={id} value={st.defaultMode} onChange={(e) => actions.updateSettings({ defaultMode: e.target.value as OptimizationMode })}>{(Object.keys(MODES) as OptimizationMode[]).map((m) => <option key={m} value={m}>{MODES[m].label}</option>)}</Select>}</Field>
+            <Field label="Domyślny tryb optymalizacji">{(id) => <Select id={id} value={st.defaultMode} onChange={(e) => actions.updateSettings({ defaultMode: e.target.value as OptimizationMode })}>{VISIBLE_MODES.map((m) => <option key={m} value={m}>{MODES[m].label}</option>)}</Select>}</Field>
             <div className="text-[0.95rem] text-ink-2"><div className="mb-1.5 font-semibold text-ink">Waluta i strefa czasowa</div>PLN · Europe/Warsaw</div>
             <label className="flex items-start gap-3 md:col-span-2">
               <input type="checkbox" className="mt-1 size-5" checked={st.autoReoptimize} onChange={(e) => actions.updateSettings({ autoReoptimize: e.target.checked })} />

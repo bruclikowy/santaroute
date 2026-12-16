@@ -80,6 +80,10 @@ Zakładka **Sprawdź wizytę**: klient dzwoni, a koordynator sprawdza, czy wizyt
 
 Sprawdzanie korzysta z aktywnego planu dnia, więc najpierw trzeba zaplanować trasy.
 
+## Filtrowanie wizyt według Mikołaja
+
+Na liście wizyt kliknij nagłówek kolumny **Mikołaj** (ikona lejka). Otworzy się lista z wyszukiwaniem: zaznacz jednego lub kilku Mikołajów albo „Bez Mikołaja”. Przy jednym zaznaczonym Mikołaju pojawia się przycisk do jego trasy (PDF, obrazek, Excel).
+
 ## Nowe wizyty spływają do 24 grudnia
 
 Plan nie jest zamrożony. Gdy po pierwszej optymalizacji dochodzą nowe rezerwacje (albo zmienia się godzina, adres lub czas trwania wizyty, albo godziny pracy Mikołaja):
@@ -185,12 +189,13 @@ Zadanie polega więc na **przydzieleniu wizyt Mikołajom**. Jest to wariant prob
    (wstawianie + przesunięcia + zamiany), a wybierany jest lepszy wynik.
 4. Każdy wynik jest sprawdzany: nie ma nakładania się wizyt, przekroczenia godzin pracy ani wizyt w przerwie.
 
+Cel w każdym trybie: **najpierw jak najwięcej wizyt w grafiku**, potem **jak najmniej czasu w samochodzie**. Kilometry i paliwo się nie liczą.
+
 | Tryb | Limit czasu | Cel |
 |---|---|---|
-| Szybka | 5 s | najkrótszy czas jazdy |
-| Zrównoważona (zalecana) | 20 s | najkrótszy czas jazdy + unikanie przeciążenia jednego Mikołaja |
-| Najwyższa jakość | 60 s | jak wyżej, dłuższe szukanie |
-| Najkrótszy dystans | 20 s | najmniej kilometrów |
+| Najwięcej wizyt, najmniej jazdy (zalecana) | 60 s | max liczba wizyt, potem min łączny czas jazdy |
+| Szybki podgląd | 5 s | to samo, krótsze szukanie |
+| Równo pracy dla Mikołajów | 20 s | max liczba wizyt, czas jazdy + żaden Mikołaj nie jeździ dużo więcej niż inni |
 
 Przy małych dniach (do ~50 wizyt) solver zwykle **dowodzi optymalności**, co widać na plakietce
 „Optymalność udowodniona”. Przy bardzo dużych dniach aplikacja pisze uczciwie „najlepszy znaleziony”.

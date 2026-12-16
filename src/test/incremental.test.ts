@@ -122,3 +122,11 @@ describe('domyślny czas wizyty', () => {
     expect(userChoice.settings.defaultDuration).toBe(30)
   })
 })
+
+describe('tryb optymalizacji', () => {
+  it('domyślnie „najwięcej wizyt, najmniej jazdy”; stary tryb zrównoważony zmienia się raz', () => {
+    expect(emptyState().settings.defaultMode).toBe('quality')
+    expect(hydrate({ ...emptyState(), settings: { defaultMode: 'balanced', settingsRev: 2 } }).settings.defaultMode).toBe('quality')
+    expect(hydrate({ ...emptyState(), settings: { defaultMode: 'balanced', settingsRev: 3 } }).settings.defaultMode).toBe('balanced')
+  })
+})
