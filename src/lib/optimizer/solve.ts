@@ -31,13 +31,13 @@ export const MODES: Record<OptimizationMode, ModeConfig> = {
   // Potem: jak najmniej czasu jazdy. Kilometry/paliwo nie mają znaczenia (distWeight 0).
   quality: { timeLimitSec: 60, timeWeight: 1, distWeight: 0, balanceWeight: 0, label: 'Najwięcej wizyt, najmniej jazdy' },
   fast: { timeLimitSec: 5, timeWeight: 1, distWeight: 0, balanceWeight: 0, label: 'Szybki podgląd' },
-  balanced: { timeLimitSec: 20, timeWeight: 1, distWeight: 0, balanceWeight: 0.15, label: 'Równo pracy dla Mikołajów' },
+  balanced: { timeLimitSec: 20, timeWeight: 1, distWeight: 0, balanceWeight: 0.15, label: 'Zrównoważona (poprzednio zalecana) – równo pracy dla Mikołajów' },
   /** Stary tryb – ukryty w wyborze, zostaje tylko dla zgodności z zapisanymi planami. */
   distance: { timeLimitSec: 20, timeWeight: 0.05, distWeight: 1, balanceWeight: 0, label: 'Najkrótszy dystans' },
 }
 
 /** Tryby do wyboru w aplikacji (zalecany pierwszy). */
-export const VISIBLE_MODES: OptimizationMode[] = ['quality', 'fast', 'balanced']
+export const VISIBLE_MODES: OptimizationMode[] = ['quality', 'balanced', 'fast']
 
 const UNASSIGNED_PENALTY = 10_000_000
 

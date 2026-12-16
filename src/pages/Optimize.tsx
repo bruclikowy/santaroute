@@ -16,7 +16,7 @@ import { RoutesTable } from '../components/RoutesTable'
 const MODE_HELP: Record<OptimizationMode, string> = {
   quality: 'Zalecane. Najpierw jak najwięcej wizyt w grafiku, potem jak najmniej czasu w samochodzie. Paliwo i kilometry się nie liczą. Szuka do minuty.',
   fast: 'Ten sam cel, ale wynik w kilka sekund – do szybkiego podglądu.',
-  balanced: 'Też najwięcej wizyt, ale pilnuje, żeby żaden Mikołaj nie jeździł dużo więcej niż inni (łącznie trochę więcej jazdy).',
+  balanced: 'Wcześniejszy zalecany tryb. Też najwięcej wizyt i krótka jazda, ale dodatkowo pilnuje, żeby żaden Mikołaj nie jeździł dużo więcej niż inni (łącznie trochę więcej jazdy). Szuka do 20 s.',
   distance: 'Minimalizuje przejechane kilometry zamiast czasu jazdy.',
 }
 

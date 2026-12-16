@@ -206,8 +206,8 @@ Cel w każdym trybie: **najpierw jak najwięcej wizyt w grafiku**, potem **jak n
 | Tryb | Limit czasu | Cel |
 |---|---|---|
 | Najwięcej wizyt, najmniej jazdy (zalecana) | 60 s | max liczba wizyt, potem min łączny czas jazdy |
-| Szybki podgląd | 5 s | to samo, krótsze szukanie |
-| Równo pracy dla Mikołajów | 20 s | max liczba wizyt, czas jazdy + żaden Mikołaj nie jeździ dużo więcej niż inni |
+| Zrównoważona (poprzednio zalecana) | 20 s | max liczba wizyt, czas jazdy + żaden Mikołaj nie jeździ dużo więcej niż inni |
+| Szybki podgląd | 5 s | to samo co zalecana, krótsze szukanie |
 
 Przy małych dniach (do ~50 wizyt) solver zwykle **dowodzi optymalności**, co widać na plakietce
 „Optymalność udowodniona”. Przy bardzo dużych dniach aplikacja pisze uczciwie „najlepszy znaleziony”.
