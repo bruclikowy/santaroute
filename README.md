@@ -84,6 +84,18 @@ Sprawdzanie korzysta z aktywnego planu dnia, więc najpierw trzeba zaplanować t
 
 Na liście wizyt kliknij nagłówek kolumny **Mikołaj** (ikona lejka). Otworzy się lista z wyszukiwaniem: zaznacz jednego lub kilku Mikołajów albo „Bez Mikołaja”. Przy jednym zaznaczonym Mikołaju pojawia się przycisk do jego trasy (PDF, obrazek, Excel).
 
+## Szczegóły wizyty
+
+Na liście wizyt kliknij godzinę (strzałka ▸ „szczegóły”), żeby rozwinąć wizytę: telefon (klikalny), adres z linkiem do Google Maps, uwagi, który Mikołaj jedzie, skąd przyjeżdża, ile trwa dojazd, o której wyjeżdża i jest na miejscu, dokąd jedzie potem, ostrzeżenia. Przycisk „Rozwiń wszystkie” otwiera wszystkie naraz.
+
+## Gdzie są Mikołaje
+
+Zakładka **Gdzie są Mikołaje**: przesuń suwak godziny (albo kliknij „Teraz” w dniu planu), a zobaczysz, co robi każdy Mikołaj – u klienta, w drodze (dokąd i kiedy dojedzie), czeka, przerwa, w domu. Obok mapa z pozycjami i oś dnia każdego Mikołaja (jazda, wizyty, czekanie, przerwy). To plan, a nie śledzenie GPS.
+
+## Zapas czasu na korki
+
+Ustawienia → **Zapas czasu na korki**: procent doliczany do każdego przejazdu (np. 25% = przejazd 20 min liczony jako 25 min) i stałe minuty na przejazd. Są gotowe przyciski: bez zapasu, mały (+15%), Wigilia (+25% i 3 min), duże korki (+40% i 5 min). Zapas działa w optymalizacji, sprawdzaniu tras, „Sprawdź wizytę” i harmonogramach (wcześniejsze wyjazdy). Statystyki kilometrów i czasu jazdy pokazują czas bez zapasu. Po zmianie zapasu plan przelicza się automatycznie.
+
 ## Nowe wizyty spływają do 24 grudnia
 
 Plan nie jest zamrożony. Gdy po pierwszej optymalizacji dochodzą nowe rezerwacje (albo zmienia się godzina, adres lub czas trwania wizyty, albo godziny pracy Mikołaja):
@@ -217,7 +229,7 @@ Przy małych dniach (do ~50 wizyt) solver zwykle **dowodzi optymalności**, co w
 
 ## Ograniczenia
 
-- **Brak korków** – czasy przejazdu są standardowe (OpenStreetMap nie prognozuje ruchu).
+- **Brak korków** – czasy przejazdu są standardowe (OpenStreetMap nie prognozuje ruchu). Dlatego ustaw zapas na korki w Ustawieniach (np. „Wigilia”).
   W Wigilię warto ustawić większy bufor w **Ustawieniach** (np. 10 minut).
 - **Darmowe serwery OpenStreetMap** mają limity uczciwego użycia. Przy kilkudziesięciu wizytach to wystarcza.
   Jeśli serwer chwilowo odmówi, odczekaj minutę i kliknij ponownie.

@@ -5,6 +5,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import Dashboard from './pages/Dashboard'
 import Visits from './pages/Visits'
 import CheckVisitPage from './pages/CheckVisit'
+import WhereaboutsPage from './pages/Whereabouts'
 import ImportPage from './pages/Import'
 import Drivers from './pages/Drivers'
 import Optimize from './pages/Optimize'
@@ -27,6 +28,7 @@ export default function App() {
               <Route path="kierowcy" element={<Drivers />} />
               <Route path="optymalizacja" element={<Optimize />} />
               <Route path="mapa" element={<MapPage />} />
+              <Route path="gdzie" element={<WhereaboutsPage />} />
               <Route path="statystyki" element={<Stats />} />
               <Route path="ustawienia" element={<SettingsPage />} />
               <Route path="wydruki" element={<PrintPage />} />

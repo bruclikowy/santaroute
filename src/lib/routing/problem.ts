@@ -8,7 +8,20 @@ import { departFromVisit, departToVisit } from './travel'
 
 export type PVisit = { id: string; loc: LatLng; start: number; end: number; duration: number; lockedDriverId?: string; label: string }
 export type PDriver = { id: string; name: string; depot: LatLng; workStart: number; workEnd: number; breaks: BreakPeriod[] }
-export type Problem = { date: string; visits: PVisit[]; drivers: PDriver[]; buffer: number }
+/** Zapas na korki: każdy przejazd liczony jako czas × (1 + pct/100) + min minut. */
+export type Slack = { pct: number; min: number }
+export type Problem = { date: string; visits: PVisit[]; drivers: PDriver[]; buffer: number; slack?: Slack }
+
+/** Czas przejazdu w minutach z zapasem na korki (do sprawdzania, czy Mikołaj zdąży). */
+export function padMin(seconds: number, slack?: Slack): number {
+  const m = seconds / 60
+  if (!slack || seconds <= 0) return m
+  return m * (1 + Math.max(0, slack.pct) / 100) + Math.max(0, slack.min)
+}
+
+export function timingSig(p: Pick<Problem, 'buffer' | 'slack'>): string {
+  return `${p.buffer}|${p.slack?.pct ?? 0}|${p.slack?.min ?? 0}`
+}
 
 export function buildProblem(s: AppState, date = s.currentDate): { problem: Problem; skippedVisits: Visit[]; skippedDrivers: Driver[] } {
   const skippedVisits: Visit[] = []
@@ -32,7 +45,8 @@ export function buildProblem(s: AppState, date = s.currentDate): { problem: Prob
     drivers.push(toPDriver(d))
   }
   visits.sort((a, b) => a.start - b.start)
-  return { problem: { date, visits, drivers, buffer: s.settings.bufferMinutes }, skippedVisits, skippedDrivers }
+  const slack = { pct: s.settings.trafficSlackPct ?? 0, min: s.settings.trafficSlackMin ?? 0 }
+  return { problem: { date, visits, drivers, buffer: s.settings.bufferMinutes, slack }, skippedVisits, skippedDrivers }
 }
 
 export function toPVisit(v: Visit): PVisit {
@@ -72,32 +86,32 @@ export function breakMinutesWithin(d: PDriver, a: number, b: number): number {
 export type Reason = { code: 'locked' | 'break' | 'work_start' | 'work_end' | 'missing' | 'overlap' | 'travel'; message: string }
 
 /** Czy kierowca w ogóle może obsłużyć wizytę (godziny pracy, przerwy, przypisanie na sztywno). */
-export function visitAllowed(lookup: Lookup, d: PDriver, v: PVisit, buffer: number): Reason | null {
+export function visitAllowed(lookup: Lookup, d: PDriver, v: PVisit, buffer: number, slack?: Slack): Reason | null {
   if (v.lockedDriverId && v.lockedDriverId !== d.id) return { code: 'locked', message: `Wizyta przypisana na sztywno do innego kierowcy.` }
   for (const br of d.breaks)
     if (overlaps(v.start, v.end, br.start, br.end)) return { code: 'break', message: `Koliduje z przerwą kierowcy ${fmtTime(br.start)}–${fmtTime(br.end)}.` }
   const to = travelDV(lookup, d, v)
   const back = travelVD(lookup, v, d)
   if (!to || !back) return { code: 'missing', message: 'Brak danych o przejeździe z/do domu kierowcy.' }
-  const leave = v.start - to.seconds / 60 - buffer
+  const leave = v.start - padMin(to.seconds, slack) - buffer
   if (leave < d.workStart - 1e-6)
     return { code: 'work_start', message: `Musiałby wyjechać z domu o ${fmtTime(Math.floor(leave))}, a zaczyna pracę o ${fmtTime(d.workStart)}.` }
-  const ret = v.end + back.seconds / 60
+  const ret = v.end + padMin(back.seconds, slack)
   if (ret > d.workEnd + 1e-6) return { code: 'work_end', message: `Wróciłby do domu o ${fmtTime(Math.ceil(ret))}, a kończy pracę o ${fmtTime(d.workEnd)}.` }
   return null
 }
 
 /** Czy ten sam kierowca może po wizycie a zdążyć na wizytę b. */
-export function arcReason(lookup: Lookup, d: PDriver, a: PVisit, b: PVisit, buffer: number): Reason | null {
+export function arcReason(lookup: Lookup, d: PDriver, a: PVisit, b: PVisit, buffer: number, slack?: Slack): Reason | null {
   if (b.start < a.end) return { code: 'overlap', message: `${a.label} i ${b.label} nakładają się w czasie.` }
   const t = travelVV(lookup, a, b)
   if (!t) return { code: 'missing', message: `Brak danych o przejeździe między ${a.label} a ${b.label}.` }
   const available = b.start - a.end - breakMinutesWithin(d, a.end, b.start)
-  const need = t.seconds / 60 + buffer
+  const need = padMin(t.seconds, slack) + buffer
   if (need > available + 1e-6)
     return {
       code: 'travel',
-      message: `Za mało czasu na dojazd z ${a.label} do ${b.label}: potrzeba ok. ${Math.ceil(need)} min (z buforem), dostępne ${Math.floor(available)} min.`,
+      message: `Za mało czasu na dojazd z ${a.label} do ${b.label}: potrzeba ok. ${Math.ceil(need)} min (z buforem${slack && (slack.pct || slack.min) ? ' i zapasem na korki' : ''}), dostępne ${Math.floor(available)} min.`,
     }
   return null
 }
@@ -129,7 +143,7 @@ export type RouteEval = {
   traffic: boolean
 }
 
-export function evaluateRoute(lookup: Lookup, d: PDriver, visitsIn: PVisit[], buffer: number): RouteEval {
+export function evaluateRoute(lookup: Lookup, d: PDriver, visitsIn: PVisit[], buffer: number, slack?: Slack): RouteEval {
   const visits = [...visitsIn].sort((a, b) => a.start - b.start)
   const legs: Leg[] = []
   const issues: RouteIssue[] = []
@@ -152,7 +166,7 @@ export function evaluateRoute(lookup: Lookup, d: PDriver, visitsIn: PVisit[], bu
   const t0 = travelDV(lookup, d, first)
   let leaveHome: number | null = null
   if (t0) {
-    leaveHome = first.start - buffer - t0.seconds / 60
+    leaveHome = first.start - buffer - padMin(t0.seconds, slack)
     legs.push({ fromId: 'depot', toId: first.id, depart: leaveHome, arrive: first.start - buffer, seconds: t0.seconds, meters: t0.meters, wait: 0 })
     drive += t0.seconds
     meters += t0.meters
@@ -181,10 +195,10 @@ export function evaluateRoute(lookup: Lookup, d: PDriver, visitsIn: PVisit[], bu
     drive += t.seconds
     meters += t.meters
     traffic &&= t.traffic
-    const arrive = a.end + t.seconds / 60
+    const arrive = a.end + padMin(t.seconds, slack)
     const brk = breakMinutesWithin(d, a.end, b.start)
     legs.push({ fromId: a.id, toId: b.id, depart: a.end, arrive, seconds: t.seconds, meters: t.meters, wait: Math.max(0, b.start - buffer - arrive - brk) })
-    const r = arcReason(lookup, d, a, b, buffer)
+    const r = arcReason(lookup, d, a, b, buffer, slack)
     if (r) issues.push({ ...r, visitIds: [a.id, b.id] })
   }
 
@@ -192,7 +206,7 @@ export function evaluateRoute(lookup: Lookup, d: PDriver, visitsIn: PVisit[], bu
   const tb = travelVD(lookup, last, d)
   let returnHome: number | null = null
   if (tb) {
-    returnHome = last.end + tb.seconds / 60
+    returnHome = last.end + padMin(tb.seconds, slack)
     legs.push({ fromId: last.id, toId: 'depot', depart: last.end, arrive: returnHome, seconds: tb.seconds, meters: tb.meters, wait: 0 })
     drive += tb.seconds
     meters += tb.meters
@@ -227,7 +241,7 @@ export function evaluatePlan(lookup: Lookup, problem: Problem, assignments: Reco
     if (did && byDriver.has(did)) byDriver.get(did)!.push(v)
     else unassigned.push(v)
   }
-  const routes = problem.drivers.map((d) => evaluateRoute(lookup, d, byDriver.get(d.id)!, problem.buffer))
+  const routes = problem.drivers.map((d) => evaluateRoute(lookup, d, byDriver.get(d.id)!, problem.buffer, problem.slack))
   const driveSeconds = routes.reduce((a, r) => a + r.driveSeconds, 0)
   const meters = routes.reduce((a, r) => a + r.meters, 0)
   const issueCount = routes.reduce((a, r) => a + r.issues.filter((i) => i.code !== 'missing').length, 0)
@@ -287,7 +301,7 @@ export function peakConcurrency(visits: PVisit[], buffer: number): { count: numb
 export function explainUnassigned(lookup: Lookup, problem: Problem, assignments: Record<string, string | null>, v: PVisit): Conflict {
   const reasons: Conflict['reasons'] = []
   for (const d of problem.drivers) {
-    const base = visitAllowed(lookup, d, v, problem.buffer)
+    const base = visitAllowed(lookup, d, v, problem.buffer, problem.slack)
     if (base) {
       reasons.push({ driverId: d.id, driverName: d.name, message: base.message })
       continue
@@ -296,8 +310,8 @@ export function explainUnassigned(lookup: Lookup, problem: Problem, assignments:
     const prev = [...route].reverse().find((x) => x.start <= v.start)
     const next = route.find((x) => x.start > v.start || (x.start === v.start && x.id !== prev?.id))
     let msg: string | null = null
-    if (prev) msg = arcReason(lookup, d, prev, v, problem.buffer)?.message ?? null
-    if (!msg && next) msg = arcReason(lookup, d, v, next, problem.buffer)?.message ?? null
+    if (prev) msg = arcReason(lookup, d, prev, v, problem.buffer, problem.slack)?.message ?? null
+    if (!msg && next) msg = arcReason(lookup, d, v, next, problem.buffer, problem.slack)?.message ?? null
     reasons.push({ driverId: d.id, driverName: d.name, message: msg ?? 'Pasowałaby po przesunięciu innych wizyt tego kierowcy – spróbuj ponownej optymalizacji.' })
   }
   return { visitId: v.id, label: v.label, reasons }

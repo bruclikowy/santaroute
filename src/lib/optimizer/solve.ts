@@ -92,7 +92,7 @@ export function buildGraph(inp: SolveInput) {
   const { problem, lookup } = inp
   const V = problem.visits
   const K = problem.drivers
-  const allowed: boolean[][] = K.map((d) => V.map((v) => visitAllowed(lookup, d, v, problem.buffer) === null))
+  const allowed: boolean[][] = K.map((d) => V.map((v) => visitAllowed(lookup, d, v, problem.buffer, problem.slack) === null))
   const starts: Arc[] = []
   const ends: Arc[] = []
   const mids: Arc[] = []
@@ -116,7 +116,7 @@ export function buildGraph(inp: SolveInput) {
       if (!t) continue
       K.forEach((d, k) => {
         if (!allowed[k][i] || !allowed[k][j]) return
-        if (arcReason(lookup, d, a, b, problem.buffer)) return
+        if (arcReason(lookup, d, a, b, problem.buffer, problem.slack)) return
         mids.push({ k, i, j, sec: t.seconds, m: t.meters })
       })
     }
@@ -231,7 +231,7 @@ export function heuristicSolve(inp: SolveInput, deadlineMs: number): Record<stri
     if (!a && !b) return 0
     const t = !a ? travelDV(lookup, d, b!) : !b ? travelVD(lookup, a, d) : allowedPair(a, b) ? travelVV(lookup, a, b) : undefined
     if (!t) return null
-    if (a && b && arcReason(lookup, d, a, b, problem.buffer)) return null
+    if (a && b && arcReason(lookup, d, a, b, problem.buffer, problem.slack)) return null
     return cfg.timeWeight * t.seconds + cfg.distWeight * t.meters
   }
   const routeCost = (k: number, r: PVisit[]): number | null => {
@@ -251,7 +251,7 @@ export function heuristicSolve(inp: SolveInput, deadlineMs: number): Record<stri
     out.sort((a, b) => a.start - b.start)
     return out
   }
-  const allowedFor = K.map((d) => V.map((v) => visitAllowed(lookup, d, v, problem.buffer) === null))
+  const allowedFor = K.map((d) => V.map((v) => visitAllowed(lookup, d, v, problem.buffer, problem.slack) === null))
   const idx = new Map(V.map((v, i) => [v.id, i]))
   const costs = K.map(() => 0 as number)
 

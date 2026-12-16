@@ -14,7 +14,7 @@ export type PlanEvalState = { problem: Problem; ev: PlanEval | null; loading: bo
 
 export function usePlanEval(state: AppState, plan: Plan | null | undefined): PlanEvalState {
   const version = useTravelVersion()
-  const { problem } = useMemo(() => buildProblem(state), [state.visits, state.drivers, state.currentDate, state.settings.bufferMinutes]) // eslint-disable-line
+  const { problem } = useMemo(() => buildProblem(state), [state.visits, state.drivers, state.currentDate, state.settings.bufferMinutes, state.settings.trafficSlackPct, state.settings.trafficSlackMin]) // eslint-disable-line
   const mode = travelModeFor(state.settings, state.currentDate)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)

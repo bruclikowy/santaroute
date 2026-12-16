@@ -90,6 +90,9 @@ export default function Optimize() {
               Optymalizuj wszystkie trasy
             </Button>
           </div>
+          <p className="mt-3 text-[0.92rem] text-ink-2">
+            Zapas na korki: <b>{s.settings.trafficSlackPct || s.settings.trafficSlackMin ? `+${s.settings.trafficSlackPct}%${s.settings.trafficSlackMin ? ` i +${s.settings.trafficSlackMin} min` : ''} do każdego przejazdu` : 'brak'}</b>, bufor na parkowanie: {s.settings.bufferMinutes} min. <Link to="/ustawienia" className="font-semibold text-navy underline">Zmień</Link>
+          </p>
           <div className="mt-4 space-y-3">
             {noDrivers && <Notice tone="warn" title="Brak Mikołajów gotowych do pracy" action={<Link to="/kierowcy"><Button size="sm">Kierowcy</Button></Link>}>Dodaj kierowcę i sprawdź jego adres domowy.</Notice>}
             {noVisits && <Notice tone="warn" title="Brak wizyt ze sprawdzonym adresem na ten dzień" action={<Link to="/wizyty"><Button size="sm">Wizyty</Button></Link>}>Dodaj wizyty i sprawdź ich adresy.</Notice>}

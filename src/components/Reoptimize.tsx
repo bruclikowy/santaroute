@@ -46,7 +46,7 @@ export function AutoReoptimizer() {
   const nav = useNavigate()
   const { plan, pending, geocodingInProgress } = usePending(s)
   const failedKey = useRef<string | null>(null)
-  const key = `${plan?.id}|${pending.added.join(',')}|${pending.removed.join(',')}|${pending.driversChanged}`
+  const key = `${plan?.id}|${pending.added.join(',')}|${pending.removed.join(',')}|${pending.driversChanged}|${pending.timingChanged}`
 
   useEffect(() => {
     if (!s.settings.autoReoptimize || !plan || plan.kind !== 'optimized' || plan.id === s.originalPlanId) return
@@ -94,6 +94,7 @@ export function PendingBar() {
     pending.added.length ? plural(pending.added.length, 'nowa lub zmieniona wizyta', 'nowe lub zmienione wizyty', 'nowych lub zmienionych wizyt') : null,
     pending.removed.length ? plural(pending.removed.length, 'usunięta wizyta', 'usunięte wizyty', 'usuniętych wizyt') : null,
     pending.driversChanged ? plural(pending.driversChanged, 'zmiana u Mikołajów', 'zmiany u Mikołajów', 'zmian u Mikołajów') : null,
+    pending.timingChanged ? 'zmiana zapasu czasu' : null,
   ].filter(Boolean)
   const auto = s.settings.autoReoptimize && plan.kind === 'optimized' && plan.id !== s.originalPlanId
   return (

@@ -70,6 +70,19 @@ export default function SettingsPage() {
           <div className="grid gap-5 md:grid-cols-2">
             <Field label="Domyślny czas wizyty (min)">{(id) => <Input id={id} inputMode="numeric" value={st.defaultDuration} onChange={(e) => actions.updateSettings({ defaultDuration: Math.max(5, Number(e.target.value) || 20) })} />}</Field>
             <Field label="Bufor na parkowanie i dojście (min)" hint="Doliczany przed każdą wizytą">{(id) => <Input id={id} inputMode="numeric" value={st.bufferMinutes} onChange={(e) => actions.updateSettings({ bufferMinutes: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} />}</Field>
+            <div className="rounded-xl border border-gold/30 bg-gold-50 p-4 md:col-span-2">
+              <div className="mb-1 font-semibold">Zapas czasu na korki i nieprzewidziane sytuacje</div>
+              <p className="mb-3 text-[0.92rem] text-ink-2">Mapy liczą czas jazdy bez korków. Tu dodasz zapas do <b>każdego przejazdu</b> – trasy będą wtedy planowane luźniej (Mikołaj wyjeżdża wcześniej, mniej wizyt „na styk”). Np. 24 grudnia po południu warto dać 20–30%.</p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Zapas procentowy (%)" hint="np. 25 = przejazd 20 min liczony jako 25 min">{(id) => <Input id={id} inputMode="numeric" value={st.trafficSlackPct} onChange={(e) => actions.updateSettings({ trafficSlackPct: Math.max(0, Math.min(200, Number(e.target.value) || 0)) })} />}</Field>
+                <Field label="Stały zapas na przejazd (min)" hint="doliczany do każdego przejazdu">{(id) => <Input id={id} inputMode="numeric" value={st.trafficSlackMin} onChange={(e) => actions.updateSettings({ trafficSlackMin: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} />}</Field>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {[[0, 0, 'Bez zapasu'], [15, 0, 'Mały (+15%)'], [25, 3, 'Wigilia (+25% i 3 min)'], [40, 5, 'Duże korki (+40% i 5 min)']].map(([p, m, label]) => (
+                  <Button key={String(label)} size="sm" variant={st.trafficSlackPct === p && st.trafficSlackMin === m ? 'primary' : 'secondary'} onClick={() => actions.updateSettings({ trafficSlackPct: p as number, trafficSlackMin: m as number })}>{label}</Button>
+                ))}
+              </div>
+            </div>
             <Field label="Cena paliwa (zł / litr)" hint="Potrzebna do wyliczenia oszczędności w złotówkach">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.fuelPrice ?? ''} placeholder="np. 6,29" onBlur={(e) => actions.updateSettings({ fuelPrice: num(e.target.value) })} />}</Field>
             <Field label="Domyślne spalanie (l/100 km)" hint="Gdy Mikołaj nie ma podanego własnego">{(id) => <Input id={id} inputMode="decimal" defaultValue={st.defaultConsumption ?? ''} placeholder="np. 7,5" onBlur={(e) => actions.updateSettings({ defaultConsumption: num(e.target.value) })} />}</Field>
             <Field label="Domyślny tryb optymalizacji">{(id) => <Select id={id} value={st.defaultMode} onChange={(e) => actions.updateSettings({ defaultMode: e.target.value as OptimizationMode })}>{VISIBLE_MODES.map((m) => <option key={m} value={m}>{MODES[m].label}</option>)}</Select>}</Field>

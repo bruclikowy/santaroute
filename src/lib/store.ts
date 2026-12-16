@@ -22,6 +22,8 @@ export function defaultSettings(): Settings {
     timeZone: 'Europe/Warsaw',
     co2PerLiter: 2.3,
     autoReoptimize: true,
+    trafficSlackPct: 0,
+    trafficSlackMin: 0,
     changePenaltyMin: 3,
     candidateNeighbors: 12,
   }

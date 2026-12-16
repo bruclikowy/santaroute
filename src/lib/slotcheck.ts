@@ -38,10 +38,10 @@ function routeOf(problem: Problem, assignments: Record<string, string | null>, d
 
 /** Ocena: czy po dodaniu wizyty v trasa kierowcy d nie ma nowych problemów. Zwraca dodatkową jazdę albo powód. */
 export function tryInsert(lookup: Lookup, problem: Problem, d: PDriver, route: PVisit[], v: PVisit): { ok: true; extra: number } | { ok: false; message: string } {
-  const base = visitAllowed(lookup, d, v, problem.buffer)
+  const base = visitAllowed(lookup, d, v, problem.buffer, problem.slack)
   if (base) return { ok: false, message: base.message }
-  const before = evaluateRoute(lookup, d, route, problem.buffer)
-  const after = evaluateRoute(lookup, d, [...route, v], problem.buffer)
+  const before = evaluateRoute(lookup, d, route, problem.buffer, problem.slack)
+  const after = evaluateRoute(lookup, d, [...route, v], problem.buffer, problem.slack)
   const known = new Set(before.issues.map((i) => `${i.code}|${i.visitIds.join(',')}`))
   const fresh = after.issues.filter((i) => !known.has(`${i.code}|${i.visitIds.join(',')}`))
   if (fresh.length) {
@@ -110,8 +110,8 @@ function moveFits(lookup: Lookup, problem: Problem, assignments: Record<string, 
         if (e.id === d.id) continue
         const r2 = tryInsert(lookup, problem, e, routeOf(problem, assignments, e.id), m)
         if (!r2.ok) continue
-        const freed = evaluateRoute(lookup, d, routeOf(problem, assignments, d.id), problem.buffer).driveSeconds
-        const withNew = evaluateRoute(lookup, d, [...routeOf(problem, assignments, d.id, m.id), v], problem.buffer).driveSeconds
+        const freed = evaluateRoute(lookup, d, routeOf(problem, assignments, d.id), problem.buffer, problem.slack).driveSeconds
+        const withNew = evaluateRoute(lookup, d, [...routeOf(problem, assignments, d.id, m.id), v], problem.buffer, problem.slack).driveSeconds
         out.push({
           driverId: d.id,
           driverName: d.name,

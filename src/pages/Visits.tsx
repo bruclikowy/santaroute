@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, CalendarDays, Check, ImagePlus, Lock, Pencil, Plus, Search, Trash2, Download, Printer, X } from 'lucide-react'
+import { AlertTriangle, CalendarDays, Check, ImagePlus, Lock, Pencil, Plus, Search, Trash2, Download, Printer, X, ChevronRight, ChevronsUpDown } from 'lucide-react'
 import clsx from 'clsx'
 import type { Geo, Visit } from '../lib/types'
 import { actions, planForDate, store, useAppState } from '../lib/store'
@@ -12,6 +12,7 @@ import { normalizePostal } from '../lib/extract/draft'
 import { Badge, Button, EmptyState, Field, Input, Modal, Notice, PageHeader, Progress, Select, Textarea, useUi } from '../components/ui'
 import { ConfirmLocation, GeoBadge } from '../components/AddressStatus'
 import { DriverFilterHeader, UNASSIGNED } from '../components/DriverFilter'
+import { VisitDetails } from '../components/VisitDetails'
 
 const DURATIONS = [10, 15, 20, 30, 45, 60]
 
@@ -22,6 +23,8 @@ export default function Visits() {
   const [allDays, setAllDays] = useState(false)
   // filtr Mikołajów (nagłówek kolumny): pusty = wszyscy, UNASSIGNED = bez Mikołaja, inaczej id kierowców
   const [driverFilter, setDriverFilter] = useState<Set<string>>(new Set())
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+  const toggleRow = (id: string) => setExpanded((x) => { const n = new Set(x); if (n.has(id)) n.delete(id); else n.add(id); return n })
   const [editing, setEditing] = useState<Visit | 'new' | null>(null)
   const [geoFix, setGeoFix] = useState<Visit | null>(null)
   const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null)
@@ -116,6 +119,11 @@ export default function Visits() {
           </span>
         )}
         <div className="flex-1" />
+        {visits.length > 0 && (
+          <Button size="sm" variant="ghost" icon={<ChevronsUpDown className="size-4" />} onClick={() => setExpanded(expanded.size ? new Set() : new Set(visits.map((v) => v.id)))}>
+            {expanded.size ? 'Zwiń wszystkie' : 'Rozwiń wszystkie'}
+          </Button>
+        )}
         <span className="text-ink-2">{visits.length} wizyt</span>
         {filterDriver && (
           <Link to={`/wydruki?kierowca=${filterDriver.id}`}><Button size="sm" variant="primary" icon={<Printer className="size-4" />}>Trasa tego Mikołaja (PDF, obrazek, Excel)</Button></Link>
@@ -151,12 +159,20 @@ export default function Visits() {
               {visits.map((v) => {
                 const issues = issuesByVisit.get(v.id)
                 const driverId = plan?.assignments[v.id] ?? ''
+                const open = expanded.has(v.id)
                 return (
-                  <tr key={v.id} className={clsx('border-b border-line last:border-0 align-top', v.status === 'cancelled' && 'opacity-50', v.status === 'completed' && 'bg-pine-50/40')}>
+                  <Fragment key={v.id}>
+                  <tr className={clsx('border-b border-line last:border-0 align-top', v.status === 'cancelled' && 'opacity-50', v.status === 'completed' && 'bg-pine-50/40', open && 'border-b-0 bg-paper/70')}>
                     {allDays && <td className="px-4 py-3 tabular">{v.date}</td>}
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <div className="tabular text-[1.05rem] font-bold">{fmtTime(v.start)}–{fmtTime(v.start + v.duration)}</div>
-                      <div className="text-sm text-muted">{v.duration} min</div>
+                      <button type="button" onClick={() => toggleRow(v.id)} aria-expanded={open} aria-label={`${open ? 'Zwiń' : 'Rozwiń'} szczegóły wizyty ${v.customerName}`}
+                        className="-mx-2 -my-1 flex items-start gap-1.5 rounded-lg px-2 py-1 text-left hover:bg-navy-50">
+                        <ChevronRight className={clsx('mt-1 size-4 shrink-0 text-muted transition-transform', open && 'rotate-90')} aria-hidden />
+                        <span>
+                          <span className="tabular block text-[1.05rem] font-bold">{fmtTime(v.start)}–{fmtTime(v.start + v.duration)}</span>
+                          <span className="block text-sm text-muted">{v.duration} min · {open ? 'zwiń' : 'szczegóły'}</span>
+                        </span>
+                      </button>
                     </td>
                     <td className="px-4 py-3">
                       <div className="font-semibold">{v.customerName || <span className="text-berry">bez nazwy</span>}</div>
@@ -215,6 +231,14 @@ export default function Visits() {
                       </div>
                     </td>
                   </tr>
+                  {open && (
+                    <tr className="border-b border-line last:border-0">
+                      <td colSpan={allDays ? 7 : 6} className="p-0">
+                        <VisitDetails visit={v} state={s} ev={ev ?? null} issues={issues} onEdit={() => setEditing(v)} />
+                      </td>
+                    </tr>
+                  )}
+                  </Fragment>
                 )
               })}
             </tbody>

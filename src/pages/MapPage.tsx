@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Clock, MapPin, Phone, StickyNote, User, X } from 'lucide-react'
 import clsx from 'clsx'
 import type { AppState, LatLng, Settings } from '../lib/types'
@@ -49,7 +49,8 @@ export default function MapPage() {
   const { toast, confirm } = useUi()
   const plan = planForDate(s)
   const { ev } = usePlanEval(s, plan)
-  const [focus, setFocus] = useState<string>('all')
+  const [params] = useSearchParams()
+  const [focus, setFocus] = useState<string>(params.get('kierowca') ?? 'all')
   const [selected, setSelected] = useState<string | null>(null)
   const [compare, setCompare] = useState(false)
   const [geoms, setGeoms] = useState<Record<string, LatLng[]>>({})

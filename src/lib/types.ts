@@ -95,7 +95,7 @@ export type Plan = {
   changes?: PlanChanges
 }
 
-export type PlanSnapshot = { visits: Record<string, string>; drivers: Record<string, string> }
+export type PlanSnapshot = { visits: Record<string, string>; drivers: Record<string, string>; timing?: string }
 
 export type PlanChanges = {
   at: number
@@ -120,6 +120,10 @@ export type Settings = {
   currency: 'PLN'
   timeZone: 'Europe/Warsaw'
   co2PerLiter: number // kg CO2 / l paliwa (szacunek)
+  /** Zapas na korki: procent doliczany do każdego przejazdu (0 = bez zapasu). */
+  trafficSlackPct: number
+  /** Zapas na korki: stałe minuty doliczane do każdego przejazdu. */
+  trafficSlackMin: number
   /** Przeliczaj trasy automatycznie, gdy dojdą nowe lub zmienione wizyty. */
   autoReoptimize: boolean
   /** Ile minut jazdy musi zaoszczędzić zmiana Mikołaja, żeby wizyta „przeskoczyła” (0 = zawsze najkrótsze). */
