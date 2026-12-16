@@ -75,7 +75,7 @@ export function VisitDetails({ visit: v, state: s, ev, issues, onEdit }: { visit
         <div className="flex flex-wrap gap-2">
           <Button size="sm" icon={<Pencil className="size-4" />} onClick={onEdit}>Edytuj</Button>
           {driver && <Link to={`/mapa?kierowca=${driver.id}`}><Button size="sm" icon={<Navigation className="size-4" />}>Na mapie</Button></Link>}
-          {driver && <Link to={`/gdzie?kierowca=${driver.id}`}><Button size="sm" icon={<Car className="size-4" />}>Dzień Mikołaja</Button></Link>}
+          {driver && <Link to={`/kierowcy?widok=gdzie&kierowca=${driver.id}`}><Button size="sm" icon={<Car className="size-4" />}>Dzień Mikołaja</Button></Link>}
           {driver && <Link to={`/wydruki?kierowca=${driver.id}`}><Button size="sm" icon={<Printer className="size-4" />}>Harmonogram</Button></Link>}
         </div>
       </section>

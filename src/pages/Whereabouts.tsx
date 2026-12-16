@@ -1,4 +1,4 @@
-// Gdzie są Mikołaje – status każdego Mikołaja o wybranej godzinie, oś dnia i mapa.
+// Gdzie są Mikołaje (zakładka Mikołaje → „Gdzie są o godzinie”) – status każdego Mikołaja o wybranej godzinie, oś dnia i mapa.
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import clsx from 'clsx'
@@ -9,7 +9,7 @@ import { fmtDateLong, fmtTime } from '../lib/time'
 import { daySegments, statusAt, type Segment, type Status } from '../lib/whereabouts'
 import { MapCanvas, type MapLine, type MapMarker } from '../components/MapCanvas'
 import { initial } from './MapPage'
-import { Button, Card, EmptyState, PageHeader, Select } from '../components/ui'
+import { Button, Card, EmptyState, Select } from '../components/ui'
 
 const ICON: Record<Status['kind'], typeof Car> = { drive: Car, visit: Users, wait: Hourglass, break: Coffee, home: Home, off: Moon }
 const STATUS_TONE: Record<Status['kind'], string> = {
@@ -31,7 +31,8 @@ function todayWarsaw(): string {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Warsaw' }).format(new Date())
 }
 
-export default function WhereaboutsPage() {
+/** Widok „Gdzie są Mikołaje” – osadzony w zakładce Mikołaje. */
+export function WhereaboutsView() {
   const s = useAppState()
   const [params] = useSearchParams()
   const plan = planForDate(s)
@@ -76,8 +77,7 @@ export default function WhereaboutsPage() {
 
   if (!plan || !ev)
     return (
-      <div className="anim-rise">
-        <PageHeader title="Gdzie są Mikołaje" />
+      <div>
         <EmptyState icon={<Clock className="size-10" />} title="Brak planu tras na ten dzień" action={<Link to="/optymalizacja?start=1"><Button variant="primary">Zaplanuj trasy</Button></Link>}>
           Najpierw zaplanuj trasy – wtedy zobaczysz, gdzie każdy Mikołaj jest o każdej godzinie.
         </EmptyState>
@@ -91,8 +91,8 @@ export default function WhereaboutsPage() {
   const w = (a: number, b: number) => `${(Math.max(0, b - a) / span) * 100}%`
 
   return (
-    <div className="anim-rise">
-      <PageHeader title="Gdzie są Mikołaje" description={`Według planu na ${fmtDateLong(s.currentDate)}. Przesuń suwak godziny – zobaczysz, co robi każdy Mikołaj. To plan, nie śledzenie GPS.`} />
+    <div>
+      <p className="mb-4 text-ink-2">Według planu na {fmtDateLong(s.currentDate)}. Przesuń suwak godziny – zobaczysz, co robi każdy Mikołaj. To plan, nie śledzenie GPS.</p>
 
       <Card>
         <div className="flex flex-wrap items-center gap-4">

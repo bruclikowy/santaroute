@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Clock, Home, Pencil, Plus, Power, Trash2, Users, Car, Printer } from 'lucide-react'
 import type { Driver, Geo } from '../lib/types'
 import { actions, DRIVER_COLORS, useAppState, planForDate, store } from '../lib/store'
@@ -8,6 +8,7 @@ import { geocode, geoUsable } from '../lib/geocode'
 import { Badge, Button, Card, DriverDot, EmptyState, Field, Input, Modal, Notice, PageHeader, Textarea, useUi } from '../components/ui'
 import { CheckButton, ConfirmLocation, GeoBadge } from '../components/AddressStatus'
 import { initial } from './MapPage'
+import { WhereaboutsView } from './Whereabouts'
 
 type Form = {
   name: string
@@ -31,6 +32,9 @@ export default function Drivers() {
   const [confirmGeo, setConfirmGeo] = useState<Driver | null>(null)
   const [checking, setChecking] = useState<string | null>(null)
   const plan = planForDate(s)
+  const [params, setParams] = useSearchParams()
+  const view = params.get('widok') === 'gdzie' ? 'gdzie' : 'lista'
+  const setView = (v: 'lista' | 'gdzie') => setParams((p) => { const n = new URLSearchParams(p); if (v === 'gdzie') n.set('widok', 'gdzie'); else { n.delete('widok'); n.delete('kierowca') } return n }, { replace: true })
 
   const check = async (d: Driver) => {
     setChecking(d.id)
@@ -54,7 +58,18 @@ export default function Drivers() {
         }
       />
 
-      {!s.drivers.length ? (
+      <div role="tablist" aria-label="Widok" className="mb-5 inline-flex rounded-xl border border-line bg-paper p-1">
+        {([['lista', 'Lista Mikołajów', Users], ['gdzie', 'Gdzie są o danej godzinie', Clock]] as const).map(([v, label, I]) => (
+          <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
+            className={view === v ? 'inline-flex items-center gap-2 rounded-lg bg-surface px-4 py-2 font-semibold text-navy shadow-card' : 'inline-flex items-center gap-2 rounded-lg px-4 py-2 text-ink-2 hover:text-ink'}>
+            <I className="size-4" />{label}
+          </button>
+        ))}
+      </div>
+
+      {view === 'gdzie' ? (
+        <WhereaboutsView />
+      ) : !s.drivers.length ? (
         <EmptyState icon={<Users className="size-10" />} title="Nie dodano jeszcze żadnego Mikołaja" action={<Button variant="primary" size="lg" icon={<Plus className="size-5" />} onClick={() => setEditing('new')}>Dodaj pierwszego Mikołaja</Button>}>
           Zacznij od dodania kierowców – ich adresów domowych i godzin pracy.
         </EmptyState>

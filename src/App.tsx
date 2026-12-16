@@ -1,11 +1,10 @@
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { UiProvider } from './components/ui'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import Dashboard from './pages/Dashboard'
 import Visits from './pages/Visits'
 import CheckVisitPage from './pages/CheckVisit'
-import WhereaboutsPage from './pages/Whereabouts'
 import ImportPage from './pages/Import'
 import Drivers from './pages/Drivers'
 import Optimize from './pages/Optimize'
@@ -28,7 +27,7 @@ export default function App() {
               <Route path="kierowcy" element={<Drivers />} />
               <Route path="optymalizacja" element={<Optimize />} />
               <Route path="mapa" element={<MapPage />} />
-              <Route path="gdzie" element={<WhereaboutsPage />} />
+              <Route path="gdzie" element={<GdzieRedirect />} />
               <Route path="statystyki" element={<Stats />} />
               <Route path="ustawienia" element={<SettingsPage />} />
               <Route path="wydruki" element={<PrintPage />} />
@@ -39,4 +38,12 @@ export default function App() {
       </HashRouter>
     </UiProvider>
   )
+}
+
+/** Stary adres /gdzie -> zakładka Mikołaje, widok „Gdzie są”. */
+function GdzieRedirect() {
+  const loc = useLocation()
+  const p = new URLSearchParams(loc.search)
+  p.set('widok', 'gdzie')
+  return <Navigate to={`/kierowcy?${p.toString()}`} replace />
 }

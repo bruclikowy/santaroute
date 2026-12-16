@@ -90,7 +90,7 @@ Na liście wizyt kliknij godzinę (strzałka ▸ „szczegóły”), żeby rozwi
 
 ## Gdzie są Mikołaje
 
-Zakładka **Gdzie są Mikołaje**: przesuń suwak godziny (albo kliknij „Teraz” w dniu planu), a zobaczysz, co robi każdy Mikołaj – u klienta, w drodze (dokąd i kiedy dojedzie), czeka, przerwa, w domu. Obok mapa z pozycjami i oś dnia każdego Mikołaja (jazda, wizyty, czekanie, przerwy). To plan, a nie śledzenie GPS.
+Zakładka **Mikołaje (kierowcy)** → widok **„Gdzie są o danej godzinie”**: przesuń suwak godziny (albo kliknij „Teraz” w dniu planu), a zobaczysz, co robi każdy Mikołaj – u klienta, w drodze (dokąd i kiedy dojedzie), czeka, przerwa, w domu. Obok mapa z pozycjami i oś dnia każdego Mikołaja (jazda, wizyty, czekanie, przerwy). To plan, a nie śledzenie GPS.
 
 ## Zapas czasu na korki
 
