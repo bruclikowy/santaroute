@@ -16,9 +16,11 @@ type State = {
   error: string | null
   lastSync: number | null
   lastChange: string | null
+  /** Serwer w trybie testowym: logowanie bez hasła. */
+  testMode: boolean
 }
 
-let state: State = { session: null, orders: [], loading: false, error: null, lastSync: null, lastChange: null }
+let state: State = { session: null, orders: [], loading: false, error: null, lastSync: null, lastChange: null, testMode: false }
 const listeners = new Set<() => void>()
 const set = (p: Partial<State>) => {
   state = { ...state, ...p }
@@ -107,7 +109,22 @@ export function OnlineSync() {
   useEffect(() => {
     const sess = loadSession(url)
     set({ session: sess, ...(sess ? {} : { orders: [] }) })
-    if (!sess) return
+    if (!sess) {
+      // Tryb testowy serwera: zaloguj się samo, bez hasła.
+      let off = false
+      if (url) {
+        onlineApi
+          .testNoPassword(url)
+          .then((yes) => {
+            set({ testMode: yes })
+            if (yes && !off) return onlineLogin('')
+          })
+          .catch(() => {})
+      }
+      return () => {
+        off = true
+      }
+    }
     refreshOrders()
     // Odświeżaj też w tle (inna karta / zminimalizowane okno), żeby nowe zamówienie od razu dało powiadomienie.
     const t = setInterval(() => refreshOrders(), POLL_MS)

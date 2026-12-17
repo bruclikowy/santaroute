@@ -257,6 +257,11 @@ export const onlineApi = {
     const r = await call<{ token: string; expiresAt: number }>(api, '/api/admin/login', { method: 'POST', body: JSON.stringify({ password }) })
     return { api: normalizeApi(api), token: r.token, expiresAt: r.expiresAt }
   },
+  /** Czy serwer jest w trybie testowym bez hasła koordynatora. */
+  async testNoPassword(api: string): Promise<boolean> {
+    const r = await call<{ noPassword?: boolean }>(api, '/api/admin/mode')
+    return r.noPassword === true
+  },
   list(s: OnlineSession, since = 0) {
     return call<{ orders: OnlineOrder[]; serverTime: number }>(s.api, `/api/admin/orders?since=${since}`, { token: s.token })
   },

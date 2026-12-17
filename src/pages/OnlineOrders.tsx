@@ -51,12 +51,21 @@ export default function OnlineOrdersPage() {
             <Button icon={<RefreshCw className={clsx('size-4', on.loading && 'animate-spin')} />} onClick={() => refreshOrders()} disabled={on.loading}>
               Odśwież
             </Button>
-            <Button variant="ghost" icon={<LogOut className="size-4" />} onClick={onlineLogout}>
-              Wyloguj
-            </Button>
+            {!on.testMode && (
+              <Button variant="ghost" icon={<LogOut className="size-4" />} onClick={onlineLogout}>
+                Wyloguj
+              </Button>
+            )}
           </>
         }
       />
+      {on.testMode && (
+        <div className="mb-4">
+          <Notice tone="warn" title="Tryb testowy – bez hasła">
+            SantaRoute łączy się z zamówieniami bez hasła. Każdy, kto zna adres serwera, może je zobaczyć. Przed prawdziwymi zamówieniami ustaw hasło i wyłącz tryb testowy (opis w README strony).
+          </Notice>
+        </div>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-3 text-[0.95rem] text-ink-2">
         <span>
           {on.lastSync ? `Ostatnie pobranie: ${new Date(on.lastSync).toLocaleTimeString('pl-PL', { timeStyle: 'short' })}` : 'Pobieranie…'} · odświeżanie co minutę
