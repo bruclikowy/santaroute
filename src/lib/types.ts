@@ -59,8 +59,19 @@ export type Visit = {
   geo: Geo
   status: VisitStatus
   lockedDriverId?: string // kierowca przypisany na sztywno przez koordynatora
-  source?: 'manual' | 'screenshot' | 'import' | 'test'
+  source?: 'manual' | 'screenshot' | 'import' | 'test' | 'online'
+  /** Wizyta z zamówienia online (strona klienta) – jedno źródło prawdy to baza zamówień. */
+  online?: OnlineLink
   createdAt: number
+}
+
+export type OnlineLink = {
+  orderId: string
+  number: string
+  /** Zatwierdzona wersja zamówienia, z której zbudowano tę wizytę. */
+  approvedRevision: number
+  /** Klient zmienił zamówienie – zmiana czeka na decyzję (wizyta nadal wg zatwierdzonej wersji). */
+  needsReview?: boolean
 }
 
 export type PlanKind = 'original' | 'optimized' | 'manual'
@@ -129,6 +140,8 @@ export type Settings = {
   /** Ile minut jazdy musi zaoszczędzić zmiana Mikołaja, żeby wizyta „przeskoczyła” (0 = zawsze najkrótsze). */
   changePenaltyMin: number
   candidateNeighbors: number
+  /** Adres API zamówień online (Cloudflare Worker strony klienta), np. https://mikolaje.example.workers.dev */
+  onlineApiUrl?: string
 }
 
 /** Wpis macierzy przejazdów (prawdziwe dane z dostawcy tras). */

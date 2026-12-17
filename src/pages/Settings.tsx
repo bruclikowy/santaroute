@@ -1,5 +1,8 @@
 import { useRef, useState } from 'react'
-import { Database, Map, Upload, Fuel, Trash2 } from 'lucide-react'
+import { Database, Map, Upload, Fuel, Trash2, Globe } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { validApiUrl } from '../lib/online'
+import { onlineLogout, useOnline } from '../lib/onlineSync'
 import type { OptimizationMode } from '../lib/types'
 import { actions, emptyState, hydrate, store, useAppState } from '../lib/store'
 import { MODES, VISIBLE_MODES } from '../lib/optimizer/solve'
@@ -110,6 +113,8 @@ export default function SettingsPage() {
             <Notice tone="info" title="Mapy OpenStreetMap – całkowicie za darmo">Aplikacja nie potrzebuje żadnych kluczy, kont ani karty. Czasy przejazdu są liczone po prawdziwych drogach, ale bez korków. Sprawdzanie adresów trwa ok. 1–3 sekund na adres. Linki „Otwórz trasę w Google Maps” dla Mikołajów to zwykłe darmowe linki.</Notice>
           </div>
         </Card>
+
+        <OnlineSettings />
       </div>
     </div>
   )
@@ -145,5 +150,44 @@ function TestDataPanel() {
       <label className="mt-3 flex items-center gap-3 text-[0.95rem]"><input type="checkbox" className="size-5" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Zastąp obecne dane (zalecane do testów)</label>
       {testCount > 0 && <Button className="mt-3" variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => { actions.removeTestData(isTestDriver, isTestVisit); toast({ tone: 'info', text: 'Usunięto dane testowe.', action: { label: 'Cofnij', run: () => store.undo() } }) }}>Usuń dane testowe ({testCount})</Button>}
     </div>
+  )
+}
+
+function OnlineSettings() {
+  const s = useAppState()
+  const on = useOnline()
+  const [v, setV] = useState(s.settings.onlineApiUrl ?? '')
+  const [err, setErr] = useState<string | null>(null)
+  const { toast } = useUi()
+  return (
+    <Card title={<span className="flex items-center gap-2"><Globe className="size-5" /> Zamówienia online</span>}>
+      <div className="space-y-4">
+        <p className="text-[0.95rem] text-ink-2">Połączenie ze stroną zamówień dla klientów. Zatwierdzone zamówienia same trafiają do wizyt. Hasło koordynatora nie jest zapisywane – logujesz się w zakładce <Link className="font-semibold text-navy underline" to="/zamowienia">Zamówienia online</Link>.</p>
+        <Field label="Adres API zamówień" hint="np. https://mikolaje.twoja-nazwa.workers.dev" error={err}>
+          {(id) => <Input id={id} value={v} onChange={(e) => setV(e.target.value)} placeholder="https://…" inputMode="url" />}
+        </Field>
+        <div className="flex flex-wrap gap-3">
+          <Button
+            variant="primary"
+            onClick={() => {
+              if (!v.trim()) {
+                onlineLogout()
+                actions.updateSettings({ onlineApiUrl: undefined })
+                setErr(null)
+                return toast({ tone: 'info', text: 'Odłączono zamówienia online.' })
+              }
+              const bad = validApiUrl(v)
+              setErr(bad)
+              if (bad) return
+              actions.updateSettings({ onlineApiUrl: v.trim().replace(/\/+$/, '') })
+              toast({ tone: 'ok', text: 'Zapisano adres API zamówień.' })
+            }}
+          >
+            Zapisz
+          </Button>
+          {on.session && <Button variant="ghost" onClick={onlineLogout}>Wyloguj z zamówień online</Button>}
+        </div>
+      </div>
+    </Card>
   )
 }

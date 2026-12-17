@@ -12,6 +12,7 @@ import MapPage from './pages/MapPage'
 import Stats from './pages/Stats'
 import SettingsPage from './pages/Settings'
 import PrintPage from './pages/Print'
+import OnlineOrdersPage from './pages/OnlineOrders'
 
 export default function App() {
   return (
@@ -24,6 +25,7 @@ export default function App() {
               <Route path="wizyty" element={<Visits />} />
               <Route path="wizyty/import" element={<ImportPage />} />
               <Route path="sprawdz" element={<CheckVisitPage />} />
+              <Route path="zamowienia" element={<OnlineOrdersPage />} />
               <Route path="kierowcy" element={<Drivers />} />
               <Route path="optymalizacja" element={<Optimize />} />
               <Route path="mapa" element={<MapPage />} />

@@ -7,7 +7,7 @@ import { fmtDuration, fmtKm, fmtTime } from '../lib/time'
 import { geoUsable, visitQuery } from '../lib/geocode'
 import { Button } from './ui'
 
-const SOURCE: Record<NonNullable<Visit['source']>, string> = { manual: 'dodana ręcznie', screenshot: 'ze zrzutu ekranu', import: 'z pliku', test: 'dane testowe' }
+const SOURCE: Record<NonNullable<Visit['source']>, string> = { manual: 'dodana ręcznie', screenshot: 'ze zrzutu ekranu', import: 'z pliku', test: 'dane testowe', online: 'zamówienie online' }
 
 export function VisitDetails({ visit: v, state: s, ev, issues, onEdit }: { visit: Visit; state: AppState; ev: PlanEval | null; issues?: string[]; onEdit: () => void }) {
   const route = ev?.routes.find((r) => r.visits.some((x) => x.id === v.id))
@@ -37,6 +37,13 @@ export function VisitDetails({ visit: v, state: s, ev, issues, onEdit }: { visit
           <Row label="Godzina">{fmtTime(v.start)}–{fmtTime(v.start + v.duration)} ({v.duration} min)</Row>
           {v.customerNotes && <Row label="Uwagi klienta">{v.customerNotes}</Row>}
           {v.internalNotes && <Row label="Uwagi wewnętrzne">{v.internalNotes}</Row>}
+          {v.online && (
+            <Row label="Zamówienie">
+              <Link className="font-semibold text-navy underline" to="/zamowienia">{v.online.number}</Link>
+              {v.online.needsReview && <span className="ml-2 font-semibold text-berry">klient zmienił zamówienie – do decyzji</span>}
+              <div className="text-[0.85rem] text-muted">Termin, adres i odwołanie zmieniaj w „Zamówienia online” – tam jest wersja, którą widzi klient.</div>
+            </Row>
+          )}
           <Row label="Źródło">{v.source ? SOURCE[v.source] : '—'}{v.createdAt ? `, ${new Date(v.createdAt).toLocaleString('pl-PL', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</Row>
         </dl>
       </section>

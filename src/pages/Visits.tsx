@@ -19,7 +19,7 @@ const DURATIONS = [10, 15, 20, 30, 45, 60]
 export default function Visits() {
   const s = useAppState()
   const { confirm, toast } = useUi()
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(() => new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('szukaj') ?? '')
   const [allDays, setAllDays] = useState(false)
   // filtr Mikołajów (nagłówek kolumny): pusty = wszyscy, UNASSIGNED = bez Mikołaja, inaczej id kierowców
   const [driverFilter, setDriverFilter] = useState<Set<string>>(new Set())
@@ -41,7 +41,7 @@ export default function Visits() {
     const needle = q.trim().toLowerCase()
     return s.visits
       .filter((v) => allDays || v.date === s.currentDate)
-      .filter((v) => !needle || [v.customerName, v.street, v.city, v.phone, v.postalCode].join(' ').toLowerCase().includes(needle))
+      .filter((v) => !needle || [v.customerName, v.street, v.city, v.phone, v.postalCode, v.online?.number ?? ''].join(' ').toLowerCase().includes(needle))
       .filter((v) => {
         if (!driverFilter.size) return true
         const d = plan?.assignments[v.id] ?? null

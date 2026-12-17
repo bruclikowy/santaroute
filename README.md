@@ -14,6 +14,7 @@ Aplikacja jest po polsku, działa w przeglądarce i jest **całkowicie darmowa**
 
 1. [Jak to działa w skrócie](#jak-to-działa-w-skrócie)
 2. [Codzienna praca – krok po kroku](#codzienna-praca--krok-po-kroku)
+   - [Zamówienia online (strona dla klientów)](#zamówienia-online-strona-dla-klientów)
 3. [Wizyty ze screenshotów rezerwacji](#wizyty-ze-screenshotów-rezerwacji)
 4. [Gdzie są dane i jak je przekazać innej osobie](#gdzie-są-dane-i-jak-je-przekazać-innej-osobie)
 5. [Uruchomienie u siebie i wdrożenie na GitHub Pages](#uruchomienie-u-siebie-i-wdrożenie-na-github-pages)
@@ -79,6 +80,30 @@ Zakładka **Sprawdź wizytę**: klient dzwoni, a koordynator sprawdza, czy wizyt
 5. Wpisz nazwisko klienta (i telefon) i kliknij **Dodaj wizytę** albo wybraną godzinę – wizyta trafia od razu do wskazanego Mikołaja. Potem trasy przeliczają się automatycznie; dodana wizyta ma pierwszeństwo i nie wypadnie z planu.
 
 Sprawdzanie korzysta z aktywnego planu dnia, więc najpierw trzeba zaplanować trasy.
+
+## Zamówienia online (strona dla klientów)
+
+Klienci zamawiają wizyty na stronie zamówień (osobny projekt, prywatne repozytorium `mikolaje-web`,
+działa na Cloudflare). SantaRoute jest panelem koordynatora dla tych zamówień:
+
+1. **Ustawienia → Zamówienia online:** wpisz adres strony zamówień (np. `https://mikolaje.twoja-nazwa.workers.dev`).
+2. Zakładka **Zamówienia online:** zaloguj się hasłem koordynatora (`ADMIN_PASSWORD` z Cloudflare).
+   Hasło nie jest zapisywane; sesja trwa 12 godzin. Liczba przy zakładce = zamówienia do decyzji.
+3. **Zatwierdź:** wybierz godzinę przyjazdu z okna klienta. Przycisk „Sprawdź, czy zmieści się w trasach”
+   pokazuje, które godziny pasują do obecnego planu i u którego Mikołaja.
+   Zatwierdzona wizyta od razu pojawia się w **Wizytach** (źródło „zamówienie online”) i trafia do optymalizacji.
+4. **Odrzuć** (z wiadomością dla klienta) – zamówienie nie trafia do tras.
+5. **Klient zmienił zamówienie** (termin, adres, usługi): wizyta zostaje wg zatwierdzonej wersji, aż
+   wybierzesz „Przyjmij zmianę” albo „Nie przyjmuj zmiany”.
+6. **Odwołaj wizytę** albo anulowanie przez klienta – wizyta dostaje status „anulowana” i wypada z tras.
+
+Zamówienia odświeżają się co minutę. Jedynym źródłem zamówień jest baza strony zamówień – termin,
+adres i odwołanie zmieniaj w zakładce „Zamówienia online”, nie w Wizytach. Mikołaj przypisany na sztywno
+i uwagi wewnętrzne w wizycie zostają przy aktualizacji zamówienia.
+
+Wersja na GitHub Pages pozwala łączyć się z adresami `*.workers.dev`. Po wdrożeniu strony zamówień
+ustaw w repozytorium zmienną `ONLINE_API_ORIGIN` (Settings → Secrets and variables → Actions → Variables)
+na dokładny adres, żeby zawęzić to do jednej strony.
 
 ## Filtrowanie wizyt według Mikołaja
 
@@ -220,7 +245,9 @@ Przy małych dniach (do ~50 wizyt) solver zwykle **dowodzi optymalności**, co w
 - Wersja produkcyjna ma politykę **Content-Security-Policy**: strona może łączyć się tylko
   z darmowymi serwerami OpenStreetMap (mapa, OSRM, Nominatim).
 - Dane klientów nie są wysyłane nigdzie poza serwerami OpenStreetMap (adresy – w celu znalezienia
-  ich na mapie, współrzędne – w celu policzenia trasy).
+  ich na mapie, współrzędne – w celu policzenia trasy). Wyjątek: zamówienia online – SantaRoute
+  pobiera je ze strony zamówień (Cloudflare) i wysyła tam decyzje koordynatora.
+- Sesja zamówień online jest zapisana w przeglądarce (12 godzin), ale nie trafia do kopii zapasowych.
 - **Repozytorium nie jest miejscem na dane klientów.** Nie commituj kopii zapasowych ani plików importu.
 - **Ochrona dostępu:** GitHub Pages nie obsługuje haseł. Ochroną jest to, że dane leżą tylko
   w przeglądarce koordynatora. Osoba, która zna adres strony, zobaczy pustą aplikację, a nie Twoje dane.

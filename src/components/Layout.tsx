@@ -1,15 +1,17 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import clsx from 'clsx'
-import { BarChart3, CalendarDays, LayoutDashboard, Map, Route, Settings, Undo2, Users, PhoneCall, CheckCircle2, AlertCircle, Printer } from 'lucide-react'
+import { BarChart3, CalendarDays, LayoutDashboard, Map, Route, Settings, Undo2, Users, PhoneCall, CheckCircle2, AlertCircle, Printer, Globe } from 'lucide-react'
 import { actions, store, useAppState } from '../lib/store'
 import { fmtDateLong } from '../lib/time'
 import { Button, useUi } from './ui'
 import { AutoReoptimizer, PendingBar } from './Reoptimize'
+import { OnlineSync, useOnline } from '../lib/onlineSync'
 
 const NAV = [
   { to: '/', label: 'Pulpit', icon: LayoutDashboard },
   { to: '/wizyty', label: 'Wizyty', icon: CalendarDays },
   { to: '/sprawdz', label: 'Sprawdź wizytę', icon: PhoneCall },
+  { to: '/zamowienia', label: 'Zamówienia online', icon: Globe },
   { to: '/kierowcy', label: 'Mikołaje (kierowcy)', icon: Users },
   { to: '/optymalizacja', label: 'Optymalizacja tras', icon: Route },
   { to: '/mapa', label: 'Mapa', icon: Map },
@@ -23,6 +25,8 @@ export function Layout() {
   const { toast } = useUi()
   const loc = useLocation()
   const undoLabel = store.undoLabel
+  const online = useOnline()
+  const toDecide = online.orders.filter((o) => o.status === 'pending').length
   const dates = [...new Set(s.visits.map((v) => v.date))].sort()
 
   return (
@@ -57,6 +61,11 @@ export function Layout() {
             >
               <Icon className="size-5 shrink-0" aria-hidden />
               {label}
+              {to === '/zamowienia' && toDecide > 0 && (
+                <span className="ml-auto rounded-full bg-[#e0505b] px-2 py-0.5 text-[0.8rem] font-bold text-white" aria-label={`${toDecide} do decyzji`}>
+                  {toDecide}
+                </span>
+              )}
             </NavLink>
           ))}
         </nav>
@@ -110,6 +119,7 @@ export function Layout() {
         </header>
         <PendingBar />
         <AutoReoptimizer />
+        <OnlineSync />
         <main className="mx-auto max-w-[1400px] px-8 py-8">
           <Outlet />
         </main>
