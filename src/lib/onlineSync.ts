@@ -21,6 +21,8 @@ const set = (p: Partial<State>) => {
   listeners.forEach((l) => l())
 }
 
+export const onlineState = () => state
+
 export function useOnline(): State {
   return useSyncExternalStore(
     (l) => {

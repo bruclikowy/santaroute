@@ -105,7 +105,7 @@ export default function Visits() {
       )}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="relative w-80">
+        <div className="relative w-full sm:w-80">
           <Search className="pointer-events-none absolute top-3 left-3 size-5 text-muted" aria-hidden />
           <Input aria-label="Szukaj wizyty" placeholder="Szukaj: klient, adres, telefon…" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" />
         </div>
@@ -118,7 +118,8 @@ export default function Visits() {
             <button type="button" aria-label="Wyczyść filtr Mikołaja" className="rounded-full p-0.5 hover:bg-white" onClick={() => setDriverFilter(new Set())}><X className="size-4" /></button>
           </span>
         )}
-        <div className="flex-1" />
+        <div className="md:hidden"><DriverFilterHeader drivers={s.drivers} selected={driverFilter} onChange={setDriverFilter} counts={driverCounts} /></div>
+        <div className="hidden flex-1 md:block" />
         {visits.length > 0 && (
           <Button size="sm" variant="ghost" icon={<ChevronsUpDown className="size-4" />} onClick={() => setExpanded(expanded.size ? new Set() : new Set(visits.map((v) => v.id)))}>
             {expanded.size ? 'Zwiń wszystkie' : 'Rozwiń wszystkie'}
@@ -143,7 +144,7 @@ export default function Visits() {
         </EmptyState>
       ) : (
         <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
-          <table className="w-full text-left text-[0.95rem]">
+          <table className="stack-table w-full text-left text-[0.95rem]">
             <thead className="border-b border-line bg-paper text-[0.85rem] font-semibold text-ink-2">
               <tr>
                 {allDays && <th className="px-4 py-3">Data</th>}
@@ -163,7 +164,7 @@ export default function Visits() {
                 return (
                   <Fragment key={v.id}>
                   <tr className={clsx('border-b border-line last:border-0 align-top', v.status === 'cancelled' && 'opacity-50', v.status === 'completed' && 'bg-pine-50/40', open && 'border-b-0 bg-paper/70')}>
-                    {allDays && <td className="px-4 py-3 tabular">{v.date}</td>}
+                    {allDays && <td data-label="Data" className="px-4 py-3 tabular">{v.date}</td>}
                     <td className="px-4 py-3 whitespace-nowrap">
                       <button type="button" onClick={() => toggleRow(v.id)} aria-expanded={open} aria-label={`${open ? 'Zwiń' : 'Rozwiń'} szczegóły wizyty ${v.customerName}`}
                         className="-mx-2 -my-1 flex items-start gap-1.5 rounded-lg px-2 py-1 text-left hover:bg-navy-50">
@@ -174,12 +175,12 @@ export default function Visits() {
                         </span>
                       </button>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Klient" className="px-4 py-3">
                       <div className="font-semibold">{v.customerName || <span className="text-berry">bez nazwy</span>}</div>
                       {v.phone && <div className="text-sm text-muted">{v.phone}</div>}
-                      {v.customerNotes && <div className="mt-1 max-w-56 text-sm text-ink-2">{v.customerNotes}</div>}
+                      {v.customerNotes && <div className="mt-1 text-sm text-ink-2 md:max-w-56">{v.customerNotes}</div>}
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Adres" className="px-4 py-3">
                       <div>{v.street}</div>
                       <div className="text-sm text-muted">{v.postalCode} {v.city}</div>
                       <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -187,12 +188,12 @@ export default function Visits() {
                         {(v.geo.status === 'ambiguous' || v.geo.status === 'approximate') && !geoUsable(v.geo) && <Button size="sm" onClick={() => setGeoFix(v)}>Wybierz miejsce</Button>}
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td data-label="Mikołaj" className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <Select
                           aria-label={`Mikołaj dla wizyty ${v.customerName}`}
                           value={driverId ?? ''}
-                          className="h-10 w-48"
+                          className="h-11 w-full md:h-10 md:w-48"
                           disabled={v.date !== s.currentDate}
                           onChange={(e) => {
                             actions.assign(v.id, e.target.value || null)
@@ -217,7 +218,7 @@ export default function Visits() {
                       {v.status === 'completed' ? <Badge tone="ok">Zrealizowana</Badge> : v.status === 'cancelled' ? <Badge tone="error">Anulowana</Badge> : <Badge>Zaplanowana</Badge>}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1">
+                      <div className="flex flex-wrap gap-1 md:justify-end">
                         <Button size="sm" variant="ghost" icon={<Pencil className="size-4" />} onClick={() => setEditing(v)}>Edytuj</Button>
                         {v.status === 'planned' && <Button size="sm" variant="ghost" icon={<Check className="size-4" />} onClick={() => actions.updateVisit(v.id, { status: 'completed' })}>Zrealizowana</Button>}
                         <Button size="sm" variant="ghost" className="text-berry" icon={<Trash2 className="size-4" />}
@@ -233,7 +234,7 @@ export default function Visits() {
                   </tr>
                   {open && (
                     <tr className="border-b border-line last:border-0">
-                      <td colSpan={allDays ? 7 : 6} className="p-0">
+                      <td colSpan={allDays ? 7 : 6} className="!p-0">
                         <VisitDetails visit={v} state={s} ev={ev ?? null} issues={issues} onEdit={() => setEditing(v)} />
                       </td>
                     </tr>

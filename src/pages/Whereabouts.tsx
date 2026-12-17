@@ -97,13 +97,13 @@ export function WhereaboutsView() {
       <Card>
         <div className="flex flex-wrap items-center gap-4">
           <div className="text-4xl font-bold tabular">{fmtTime(t)}</div>
-          <input type="range" aria-label="Godzina" min={dayFrom} max={dayTo} step={5} value={t} onChange={(e) => setT(Number(e.target.value))} className="h-3 min-w-64 flex-1 accent-[var(--color-navy)]" />
+          <input type="range" aria-label="Godzina" min={dayFrom} max={dayTo} step={5} value={t} onChange={(e) => setT(Number(e.target.value))} className="h-3 w-full min-w-0 flex-1 accent-[var(--color-navy)] sm:w-auto sm:min-w-64" />
           <div className="flex gap-2">
             <Button size="sm" onClick={() => setT((x) => Math.max(dayFrom, x - 15))}>−15 min</Button>
             <Button size="sm" onClick={() => setT((x) => Math.min(dayTo, x + 15))}>+15 min</Button>
             {isToday && <Button size="sm" variant="primary" onClick={() => setT(Math.max(dayFrom, Math.min(dayTo, nowMinutes())))}>Teraz</Button>}
           </div>
-          <Select aria-label="Którzy Mikołaje" value={only} onChange={(e) => setOnly(e.target.value)} className="w-56">
+          <Select aria-label="Którzy Mikołaje" value={only} onChange={(e) => setOnly(e.target.value)} className="w-full sm:w-56">
             <option value="all">Wszyscy Mikołaje ({drivers.length})</option>
             {drivers.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </Select>
@@ -148,17 +148,17 @@ export function WhereaboutsView() {
           <Legend className="bg-gold" label="przerwa" />
           <Legend className="bg-line" label="godziny pracy" />
         </div>
-        <div className="overflow-x-auto">
-          <div className="min-w-[760px]">
-            <div className="relative ml-44 h-6 text-[0.8rem] text-muted">
-              {hours.map((h) => <span key={h} className="absolute -translate-x-1/2" style={{ left: x(h) }}>{fmtTime(h)}</span>)}
+        <div className="lg:overflow-x-auto">
+          <div className="lg:min-w-[760px]">
+            <div className="relative h-6 text-[0.8rem] text-muted sm:ml-44">
+              {hours.map((h, i) => <span key={h} className={clsx("absolute -translate-x-1/2", i % 2 && "max-sm:hidden")} style={{ left: x(h) }}>{fmtTime(h)}</span>)}
             </div>
             {rows.map(({ d, segs }) => (
-              <div key={d.id} className="flex items-center border-t border-line py-1.5">
-                <div className="w-44 shrink-0 truncate pr-3 text-[0.92rem] font-semibold" title={d.name}>
+              <div key={d.id} className="flex flex-wrap items-center border-t border-line py-1.5 sm:flex-nowrap">
+                <div className="w-full shrink-0 truncate pb-1 pr-3 text-[0.92rem] font-semibold sm:w-44 sm:pb-0" title={d.name}>
                   <span className="mr-2 inline-block size-2.5 rounded-full" style={{ background: colorOf(d.id) }} />{d.name}
                 </div>
-                <div className="relative h-8 flex-1 cursor-pointer rounded-md bg-paper"
+                <div className="relative h-8 min-w-0 flex-1 basis-full cursor-pointer rounded-md bg-paper sm:basis-auto"
                   onClick={(e) => {
                     const r = e.currentTarget.getBoundingClientRect()
                     const m = hours[0] + ((e.clientX - r.left) / r.width) * span

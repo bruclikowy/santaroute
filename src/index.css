@@ -66,9 +66,18 @@ body {
 .anim-fade {
   animation: fade 0.15s ease-out both;
 }
+@keyframes slide-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.anim-slide-in {
+  animation: slide-in 0.2s ease-out both;
+}
 @media (prefers-reduced-motion: reduce) {
   .anim-rise,
-  .anim-fade {
+  .anim-fade,
+  .anim-slide-in {
     animation: none;
   }
 }
@@ -109,4 +118,42 @@ body {
   .avoid-break {
     break-inside: avoid;
   }
+}
+
+/* Tabele na telefonie: każdy wiersz jako karta, każda komórka z podpisem (data-label). */
+@media (max-width: 767.98px) {
+  .stack-table,
+  .stack-table tbody,
+  .stack-table tr,
+  .stack-table td {
+    display: block;
+    width: 100%;
+  }
+  .stack-table thead {
+    display: none;
+  }
+  .stack-table tr {
+    padding: 0.6rem 0.4rem;
+  }
+  .stack-table td {
+    padding: 0.3rem 0.5rem;
+  }
+  .stack-table td:empty {
+    display: none;
+  }
+  .stack-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.1rem;
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--color-muted);
+  }
+}
+
+/* Elementy siatki mogą się zwężać (inaczej długie przyciski/teksty rozpychają stronę na telefonie). */
+.grid > * {
+  min-width: 0;
 }

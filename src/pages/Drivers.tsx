@@ -9,6 +9,9 @@ import { Badge, Button, Card, DriverDot, EmptyState, Field, Input, Modal, Notice
 import { CheckButton, ConfirmLocation, GeoBadge } from '../components/AddressStatus'
 import { initial } from './MapPage'
 import { WhereaboutsView } from './Whereabouts'
+import { DriverLinkBox } from '../components/DriverLinkBox'
+import { driverLinks, revokeLink } from '../lib/driverLinks'
+import { onlineState } from '../lib/onlineSync'
 
 type Form = {
   name: string
@@ -123,6 +126,7 @@ export default function Drivers() {
                     </div>
                   )}
                 </dl>
+                <DriverLinkBox driver={d} />
                 <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
                   <Button size="sm" icon={<Pencil className="size-4" />} onClick={() => setEditing(d)}>Edytuj</Button>
                   <Link to={`/wydruki?kierowca=${d.id}`}><Button size="sm" icon={<Printer className="size-4" />}>Harmonogram</Button></Link>
@@ -137,6 +141,8 @@ export default function Drivers() {
                     onClick={async () => {
                       const ok = await confirm({ title: `Usunąć ${d.name}?`, message: `Mikołaj zostanie usunięty, a jego wizyty (${count}) staną się nieprzypisane. Wizyty klientów NIE zostaną usunięte. Możesz to cofnąć przyciskiem „Cofnij”.`, confirmLabel: 'Usuń Mikołaja', danger: true })
                       if (ok) {
+                        const sess = onlineState().session
+                        if (driverLinks()[d.id] && sess) await revokeLink(sess, d.id).catch(() => toast({ tone: 'error', text: 'Nie udało się unieważnić linku – zrób to po przywróceniu internetu.' }))
                         actions.removeDriver(d.id)
                         toast({ tone: 'info', text: `Usunięto: ${d.name}` })
                       }

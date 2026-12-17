@@ -17,7 +17,7 @@ Aplikacja jest po polsku, działa w przeglądarce i jest **całkowicie darmowa**
    - [Zamówienia online (strona dla klientów)](#zamówienia-online-strona-dla-klientów)
 3. [Wizyty ze screenshotów rezerwacji](#wizyty-ze-screenshotów-rezerwacji)
 4. [Gdzie są dane i jak je przekazać innej osobie](#gdzie-są-dane-i-jak-je-przekazać-innej-osobie)
-5. [Uruchomienie u siebie i wdrożenie na GitHub Pages](#uruchomienie-u-siebie-i-wdrożenie-na-github-pages)
+5. [Uruchomienie u siebie i wdrożenie (Cloudflare + GitHub Pages)](#uruchomienie-u-siebie-i-wdrożenie-cloudflare--github-pages)
 6. [Jak działa optymalizacja](#jak-działa-optymalizacja)
 7. [Bezpieczeństwo i prywatność](#bezpieczeństwo-i-prywatność)
 8. [Ograniczenia](#ograniczenia)
@@ -104,6 +104,26 @@ i uwagi wewnętrzne w wizycie zostają przy aktualizacji zamówienia.
 Wersja na GitHub Pages pozwala łączyć się z adresami `*.workers.dev`. Po wdrożeniu strony zamówień
 ustaw w repozytorium zmienną `ONLINE_API_ORIGIN` (Settings → Secrets and variables → Actions → Variables)
 na dokładny adres, żeby zawęzić to do jednej strony.
+
+## Linki dla Mikołajów (harmonogram na telefon)
+
+W zakładce **Mikołaje** każda karta ma sekcję „Link do harmonogramu”:
+
+1. **Utwórz link** – link kopiuje się do schowka. Wyślij go Mikołajowi (przycisk **SMS** otwiera wiadomość).
+2. Mikołaj otwiera link na telefonie – bez logowania widzi **tylko swoje** wizyty: godziny od–do, klienta,
+   adres (przycisk „Nawiguj”), telefon (przycisk „Zadzwoń”) i uwagi z zamówienia. Uwag wewnętrznych nie widzi.
+3. Każda zmiana tras lub wizyt wysyła się sama po kilku sekundach. Warunek: SantaRoute jest otwarte
+   i jesteś zalogowany w „Zamówienia online” (harmonogramy idą przez ten sam serwer).
+4. **Nowy link** – stary przestaje działać. **Unieważnij** – Mikołaj od razu traci dostęp.
+
+Harmonogram jest szyfrowany w SantaRoute kluczem, który jest tylko w linku – serwer przechowuje sam szyfrogram.
+Linki są zapisane w tej przeglądarce (nie w kopii zapasowej). Po przeniesieniu SantaRoute na inny komputer
+lub adres utwórz linki od nowa.
+
+## Na telefonie
+
+SantaRoute działa na telefonie: menu jest pod przyciskiem ☰ i na dolnym pasku (Pulpit, Wizyty, Zamówienia,
+Mikołaje, Więcej). Tabele (wizyty, import, statystyki, harmonogramy) na wąskim ekranie zamieniają się w karty.
 
 ## Filtrowanie wizyt według Mikołaja
 
@@ -194,7 +214,7 @@ Nie ma pracy „na żywo” we dwoje. Jedna osoba planuje, potem przekazuje plik
 
 ---
 
-## Uruchomienie u siebie i wdrożenie na GitHub Pages
+## Uruchomienie u siebie i wdrożenie (Cloudflare + GitHub Pages)
 
 Wymagany Node.js 22.12+ (zalecany 24).
 
@@ -205,8 +225,17 @@ npm test           # testy
 npm run build      # wersja produkcyjna w katalogu dist/
 ```
 
-Każdy push do gałęzi `main` uruchamia `.github/workflows/deploy.yml`: testy, budowanie i publikację
-na GitHub Pages (**Settings → Pages → Source: GitHub Actions**).
+**Główny adres: Cloudflare** – `https://santaroute.mikolaje-web.workers.dev` (darmowy plan, same pliki
+statyczne, bez bazy). Wdrożenie: `npx wrangler login` (raz), potem `npm run deploy:cf`.
+Na Cloudflare działają też nagłówki bezpieczeństwa z `public/_headers`.
+
+**Zapas: GitHub Pages** – każdy push do gałęzi `main` uruchamia `.github/workflows/deploy.yml`: testy,
+budowanie i publikację na `https://bruclikowy.github.io/santaroute/`. Gdyby Cloudflare nie działał, ten adres
+zostaje. Dane w przeglądarce są osobne dla każdego adresu – przenieś je kopią zapasową
+(Wydruki i eksport → „Kopia zapasowa wszystkich danych”, potem Ustawienia → „Wczytaj kopię zapasową” pod nowym adresem).
+
+Działające wersje są oznaczone na GitHubie tagami (np. `v-przed-poprawkami-2026-12-17`) –
+w razie problemu można wrócić: `git checkout <tag>` i wdrożyć ponownie.
 
 ---
 

@@ -120,7 +120,7 @@ export default function ImportPage() {
           </div>
           {blocked.length > 0 && <div className="mb-3"><Notice tone="warn">Zaznaczone wizyty z błędami lub duplikaty ({blocked.length}) nie zostaną dodane, dopóki nie poprawisz błędów lub nie odznaczysz duplikatów.</Notice></div>}
           <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-card">
-            <table className="w-full text-[0.92rem]">
+            <table className="stack-table w-full text-[0.92rem]">
               <thead className="border-b border-line bg-paper text-left text-[0.82rem] font-semibold text-ink-2">
                 <tr>
                   <th className="px-3 py-2.5">Dodać?</th>
@@ -139,34 +139,34 @@ export default function ImportPage() {
               <tbody>
                 {drafts.map((d, i) => {
                   const c = checks[i]
-                  const cell = (field: FieldName, key: keyof Draft, w: string) => {
+                  const cell = (field: FieldName, key: keyof Draft, w: string, label: string) => {
                     const err = c.errors.some((e) => e.field === field)
                     const warn = c.warnings.some((e) => e.field === field)
                     return (
-                      <td className="px-1.5 py-2">
+                      <td data-label={label} className="px-1.5 py-2">
                         <input
                           aria-label={`${field} – wiersz ${i + 1}`}
                           value={String(d[key] ?? '')}
                           onChange={(e) => update(d.key, { [key]: e.target.value } as Partial<Draft>)}
                           title={[...c.errors, ...c.warnings].filter((x) => x.field === field).map((x) => x.message).join(' ')}
-                          className={clsx('h-9 rounded-lg border px-2', w, err ? 'border-berry bg-berry-50' : warn ? 'border-gold/50 bg-gold-50' : 'border-line bg-white')}
+                          className={clsx('h-11 rounded-lg border px-2 max-md:w-full md:h-9', w, err ? 'border-berry bg-berry-50' : warn ? 'border-gold/50 bg-gold-50' : 'border-line bg-white')}
                         />
                       </td>
                     )
                   }
                   return (
                     <tr key={d.key} className={clsx('border-b border-line last:border-0 align-top', !d.include && 'opacity-50')}>
-                      <td className="px-3 py-2"><input type="checkbox" className="mt-2 size-5" checked={d.include} aria-label={`Dodać wiersz ${i + 1}`} onChange={(e) => update(d.key, { include: e.target.checked })} /></td>
-                      {cell('customerName', 'customerName', 'w-40')}
-                      {cell('street', 'street', 'w-48')}
-                      {cell('postalCode', 'postalCode', 'w-20')}
-                      {cell('city', 'city', 'w-28')}
-                      {cell('phone', 'phone', 'w-32')}
-                      {cell('date', 'date', 'w-28')}
-                      {cell('start', 'start', 'w-16')}
-                      {cell('duration', 'duration', 'w-14')}
-                      {cell('notes', 'notes', 'w-44')}
-                      <td className="min-w-52 px-3 py-2 text-[0.85rem]">
+                      <td className="px-3 py-2"><label className="flex items-center gap-2 font-semibold"><input type="checkbox" className="size-5 md:mt-2" checked={d.include} aria-label={`Dodać wiersz ${i + 1}`} onChange={(e) => update(d.key, { include: e.target.checked })} /><span className="md:hidden">Dodać wizytę {i + 1}</span></label></td>
+                      {cell('customerName', 'customerName', 'w-40', 'Klient')}
+                      {cell('street', 'street', 'w-48', 'Ulica i numer')}
+                      {cell('postalCode', 'postalCode', 'w-20', 'Kod')}
+                      {cell('city', 'city', 'w-28', 'Miasto')}
+                      {cell('phone', 'phone', 'w-32', 'Telefon')}
+                      {cell('date', 'date', 'w-28', 'Data')}
+                      {cell('start', 'start', 'w-16', 'Godzina')}
+                      {cell('duration', 'duration', 'w-14', 'Minuty')}
+                      {cell('notes', 'notes', 'w-44', 'Uwagi')}
+                      <td className="px-3 py-2 text-[0.85rem] md:min-w-52">
                         {c.duplicateOf ? <Badge tone="error">Duplikat: {c.duplicateOf.label}</Badge> : c.errors.length ? <Badge tone="error">Do poprawy</Badge> : c.warnings.length ? <Badge tone="warn">Do sprawdzenia</Badge> : <Badge tone="ok">W porządku</Badge>}
                         {d.confidence != null && <div className="mt-1 text-muted">Pewność odczytu: {Math.round(d.confidence * 100)}%</div>}
                         <ul className="mt-1 space-y-0.5">

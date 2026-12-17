@@ -1,0 +1,13 @@
+// SantaRoute na Cloudflare (darmowy plan): same pliki statyczne z dist/, bez serwera i bez bazy.
+// Dane koordynatora zostają w jego przeglądarce (localStorage) – tak jak na GitHub Pages.
+// Wdrożenie: npm run deploy:cf
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "santaroute",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist"
+  },
+  "workers_dev": true,
+  "preview_urls": false
+}

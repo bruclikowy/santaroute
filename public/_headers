@@ -1,0 +1,10 @@
+# Nagłówki bezpieczeństwa (działają na Cloudflare; GitHub Pages ich nie obsługuje – tam CSP jest w <meta>).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  X-Robots-Tag: noindex, nofollow
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

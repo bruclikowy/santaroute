@@ -61,7 +61,7 @@ export default function PrintPage() {
         {ev?.unassigned.length ? <div className="mb-4"><Notice tone="warn">{ev.unassigned.length} wizyt nie ma przypisanego Mikołaja i nie pojawi się na wydrukach.</Notice></div> : null}
         <Card>
           <div className="flex flex-wrap items-end gap-4">
-            <div className="w-72">
+            <div className="w-full sm:w-72">
               <label htmlFor="who" className="mb-1.5 block font-semibold">Harmonogram dla</label>
               <Select id="who" value={who} onChange={(e) => setWho(e.target.value)}>
                 <option value="all">Wszystkich Mikołajów ({routes.length})</option>
@@ -108,24 +108,24 @@ export default function PrintPage() {
 const Schedule = forwardRef<HTMLDivElement, { state: AppState; route: RouteEval; driver: Driver }>(function Schedule({ state, route, driver }, ref) {
   const links = driver.geo.location ? googleNavLinks([driver.geo.location, ...route.visits.map((v) => v.loc), driver.geo.location]) : []
   return (
-    <div ref={ref} className="print-area mx-auto max-w-[820px] rounded-xl border border-line bg-white p-8 text-[15px] text-black shadow-card">
-      <div className="flex items-start justify-between gap-4 border-b-2 border-navy pb-4">
+    <div ref={ref} className="print-area mx-auto max-w-[820px] rounded-xl border border-line bg-white p-4 text-[15px] text-black shadow-card sm:p-8">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-navy pb-4">
         <div>
           <div className="flex items-center gap-2 text-[13px] font-semibold tracking-wider text-gold uppercase"><DriverDot color={driver.color} /> Harmonogram Mikołaja</div>
           <div className="mt-1 text-[26px] font-bold text-navy">{driver.name}</div>
           <div className="text-[16px] font-semibold">{fmtDateLong(state.currentDate)}</div>
         </div>
-        <div className="text-right text-[14px]">
+        <div className="text-[14px] sm:text-right">
           <div><b>{plural(route.visits.length, 'wizyta', 'wizyty', 'wizyt')}</b></div>
           <div>Jazda: <b>{route.missingData ? '—' : fmtDuration(route.driveSeconds / 60)}</b></div>
           <div>Dystans: <b>{route.missingData ? '—' : fmtKm(route.meters)}</b></div>
         </div>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-4 text-[14px]">
+      <div className="mt-4 grid gap-4 text-[14px] sm:grid-cols-2">
         <div><div className="font-semibold text-muted">Start</div>{driver.address}<br />wyjazd ok. <b>{route.leaveHome != null ? fmtTime(Math.floor(route.leaveHome)) : '—'}</b></div>
         <div><div className="font-semibold text-muted">Koniec</div>{driver.address}<br />powrót ok. <b>{route.returnHome != null ? fmtTime(Math.ceil(route.returnHome)) : '—'}</b></div>
       </div>
-      <table className="mt-5 w-full border-collapse text-left">
+      <table className="stack-table mt-5 w-full border-collapse text-left">
         <thead>
           <tr className="border-b-2 border-black/70 text-[13px]">
             <th className="py-2 pr-2">#</th>
@@ -151,7 +151,7 @@ const Schedule = forwardRef<HTMLDivElement, { state: AppState; route: RouteEval;
                   {v.phone && <div>tel. <b>{v.phone}</b></div>}
                   {leg?.seconds != null && <div className="text-[12px] text-black/60">dojazd ok. {fmtDuration(leg.seconds / 60)} · {fmtKm(leg.meters)}</div>}
                 </td>
-                <td className="py-2.5 text-[14px]">{v.customerNotes}</td>
+                <td data-label={v.customerNotes ? "Uwagi" : undefined} className="py-2.5 text-[14px]">{v.customerNotes}</td>
               </tr>
             )
           })}

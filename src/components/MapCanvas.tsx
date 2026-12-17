@@ -45,7 +45,11 @@ function LeafletView({ markers, lines, onMarkerClick, height, fitKey }: Omit<Pro
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(m)
     layer.current = L.layerGroup().addTo(m)
     map.current = m
+    // Zmiana rozmiaru okna / obrót telefonu / zwinięcie menu – Leaflet musi przeliczyć wymiary.
+    const ro = new ResizeObserver(() => m.invalidateSize())
+    ro.observe(el.current)
     return () => {
+      ro.disconnect()
       m.remove()
       map.current = null
     }
@@ -67,8 +71,9 @@ function LeafletView({ markers, lines, onMarkerClick, height, fitKey }: Omit<Pro
     const m = map.current
     const pts = [...markers.map((x) => x.pos), ...(lines ?? []).flatMap((l) => l.path)]
     if (!m || !pts.length) return
+    m.invalidateSize()
     m.fitBounds(L.latLngBounds(pts.map((p) => [p.lat, p.lng] as [number, number])), { padding: [40, 40], maxZoom: 15 })
   }, [fitKey]) // eslint-disable-line
 
-  return <div ref={el} style={{ height }} className="z-0 w-full overflow-hidden rounded-xl" role="application" aria-label="Mapa tras" />
+  return <div ref={el} style={{ height: typeof height === 'number' ? `min(${height}px, 65vh)` : height }} className="z-0 w-full overflow-hidden rounded-xl" role="application" aria-label="Mapa tras" />
 }

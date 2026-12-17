@@ -19,10 +19,10 @@ export function Button({ variant = 'secondary', size = 'md', icon, loading, clas
       {...rest}
       disabled={disabled || loading}
       className={clsx(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[background,box-shadow,transform] duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 select-none whitespace-nowrap',
-        size === 'lg' && 'h-14 px-6 text-[1.05rem]',
-        size === 'md' && 'h-11 px-4 text-[0.95rem]',
-        size === 'sm' && 'h-9 px-3 text-sm',
+        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-[background,box-shadow,transform] duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100 select-none text-center max-sm:whitespace-normal sm:whitespace-nowrap',
+        size === 'lg' && 'min-h-14 px-6 py-2 text-[1.05rem]',
+        size === 'md' && 'min-h-11 px-4 py-1.5 text-[0.95rem]',
+        size === 'sm' && 'min-h-10 px-3 py-1 text-sm sm:min-h-9',
         variant === 'primary' && 'bg-navy text-white shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_6px_16px_-6px_rgb(19_40_79/0.6)] hover:bg-navy-600',
         variant === 'success' && 'bg-pine text-white shadow-[0_6px_16px_-6px_rgb(23_102_58/0.6)] hover:brightness-110',
         variant === 'secondary' && 'bg-surface text-ink border border-line-strong hover:bg-navy-50 hover:border-navy/30',
@@ -43,7 +43,7 @@ export function Card({ className, children, title, action, subtitle }: { classNa
   return (
     <section className={clsx('rounded-2xl border border-line bg-surface shadow-card', className)}>
       {(title || action) && (
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-6 py-4">
+        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3 sm:px-6 sm:py-4">
           <div>
             {title && <h2 className="text-lg font-semibold text-ink">{title}</h2>}
             {subtitle && <p className="mt-0.5 text-[0.92rem] text-muted">{subtitle}</p>}
@@ -51,17 +51,17 @@ export function Card({ className, children, title, action, subtitle }: { classNa
           {action}
         </header>
       )}
-      <div className="p-6">{children}</div>
+      <div className="p-4 sm:p-6">{children}</div>
     </section>
   )
 }
 
 export function PageHeader({ title, description, actions, step }: { title: string; description?: ReactNode; actions?: ReactNode; step?: string }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
       <div className="max-w-3xl">
         {step && <div className="mb-1 text-sm font-semibold uppercase tracking-wider text-gold">{step}</div>}
-        <h1 className="text-[2rem] font-bold leading-tight tracking-tight text-ink">{title}</h1>
+        <h1 className="text-[1.6rem] font-bold leading-tight tracking-tight text-ink sm:text-[2rem]">{title}</h1>
         {description && <p className="mt-2 text-[1.02rem] text-ink-2">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
@@ -201,14 +201,14 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   return createPortal(
     <div className="anim-fade fixed inset-0 z-[1000] flex items-start justify-center overflow-y-auto bg-ink/45 p-0 backdrop-blur-[2px] sm:p-6 sm:pt-[4vh]" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div ref={ref} role="dialog" aria-modal="true" aria-label={title} className={clsx('anim-rise flex max-h-full min-h-full w-full flex-col bg-surface shadow-pop sm:min-h-0 sm:max-h-[92vh] sm:rounded-2xl', wide ? 'sm:max-w-5xl' : 'sm:max-w-2xl')}>
-        <div className="flex shrink-0 items-center justify-between border-b border-line px-6 py-4">
-          <h2 className="text-xl font-semibold">{title}</h2>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:px-6 sm:py-4">
+          <h2 className="min-w-0 text-xl font-semibold">{title}</h2>
           <Button variant="ghost" size="sm" onClick={onClose} data-close icon={<X className="size-5" />}>
             Zamknij
           </Button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">{children}</div>
-        {footer && <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-line px-6 py-4">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-5">{children}</div>
+        {footer && <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-line px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">{footer}</div>}
       </div>
     </div>,
     document.body,
@@ -251,7 +251,7 @@ export function UiProvider({ children }: { children: ReactNode }) {
       >
         <div className="text-[1rem] text-ink-2">{confirmState?.message}</div>
       </Modal>
-      <div className="no-print fixed right-5 bottom-5 z-[60] flex w-[min(420px,calc(100vw-2.5rem))] flex-col gap-2" aria-live="polite">
+      <div className="no-print fixed right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-[60] flex w-[min(420px,calc(100vw-1.5rem))] flex-col gap-2 sm:right-5 lg:bottom-5" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className="anim-rise rounded-xl shadow-pop">
             <Notice

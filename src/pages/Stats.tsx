@@ -71,11 +71,11 @@ export default function Stats() {
 
           {table ? (
             <Card className="mt-3" title="Porównanie w tabeli">
-              <table className="w-full text-left">
+              <table className="stack-table w-full text-left">
                 <thead className="text-sm text-muted"><tr><th className="py-2">Mikołaj</th><th>Km – oryginał</th><th>Km – optymalizacja</th><th>Jazda – oryginał</th><th>Jazda – optymalizacja</th><th>Oszczędność km</th></tr></thead>
                 <tbody className="tabular">
-                  {perDriver.map((r) => <tr key={r.name} className="border-t border-line"><td className="py-2 font-semibold">{r.name}</td><td>{r.origKm} km</td><td>{r.optKm} km</td><td>{fmtDuration(r.origMin)}</td><td>{fmtDuration(r.optMin)}</td><td>{r.savedKm} km</td></tr>)}
-                  <tr className="border-t-2 border-line-strong font-bold"><td className="py-2">Razem</td><td>{fmtKm(orig.ev!.meters)}</td><td>{fmtKm(cur.ev!.meters)}</td><td>{fmtDuration(orig.ev!.driveSeconds / 60)}</td><td>{fmtDuration(cur.ev!.driveSeconds / 60)}</td><td>{fmtKm(sav.meters)}</td></tr>
+                  {perDriver.map((r) => <tr key={r.name} className="border-t border-line"><td className="py-2 font-semibold">{r.name}</td><td data-label="Km – oryginał">{r.origKm} km</td><td data-label="Km – optymalizacja">{r.optKm} km</td><td data-label="Jazda – oryginał">{fmtDuration(r.origMin)}</td><td data-label="Jazda – optymalizacja">{fmtDuration(r.optMin)}</td><td data-label="Oszczędność km">{r.savedKm} km</td></tr>)}
+                  <tr className="border-t-2 border-line-strong font-bold"><td className="py-2">Razem</td><td data-label="Km – oryginał">{fmtKm(orig.ev!.meters)}</td><td data-label="Km – optymalizacja">{fmtKm(cur.ev!.meters)}</td><td data-label="Jazda – oryginał">{fmtDuration(orig.ev!.driveSeconds / 60)}</td><td data-label="Jazda – optymalizacja">{fmtDuration(cur.ev!.driveSeconds / 60)}</td><td data-label="Oszczędność km">{fmtKm(sav.meters)}</td></tr>
                 </tbody>
               </table>
             </Card>
