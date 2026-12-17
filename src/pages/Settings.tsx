@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Database, Map, Upload, Fuel, Trash2, Globe } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { validApiUrl } from '../lib/online'
-import { onlineLogout, useOnline } from '../lib/onlineSync'
+import { DEFAULT_API, onlineLogout, useOnline } from '../lib/onlineSync'
 import type { OptimizationMode } from '../lib/types'
 import { actions, emptyState, hydrate, store, useAppState } from '../lib/store'
 import { MODES, VISIBLE_MODES } from '../lib/optimizer/solve'
@@ -156,7 +156,7 @@ function TestDataPanel() {
 function OnlineSettings() {
   const s = useAppState()
   const on = useOnline()
-  const [v, setV] = useState(s.settings.onlineApiUrl ?? '')
+  const [v, setV] = useState(s.settings.onlineApiUrl ?? DEFAULT_API)
   const [err, setErr] = useState<string | null>(null)
   const { toast } = useUi()
   return (

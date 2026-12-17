@@ -12,7 +12,7 @@ import { travelCache } from '../lib/routing/travel'
 import { ensureArcs, travelModeFor } from '../lib/routing/fetch'
 import { arcsForNewPoint, checkSlot, type SlotFit } from '../lib/slotcheck'
 import { effectiveData, minToHhmm, ONLINE_STATUS_LABEL, onlineApi, OnlineError, orderWindow, streetLine, validApiUrl, windowLabel, type OnlineOrder, type OnlineOrderData } from '../lib/online'
-import { mergeOrders, onlineLogin, onlineLogout, refreshOrders, useOnline } from '../lib/onlineSync'
+import { DEFAULT_API, mergeOrders, onlineLogin, onlineLogout, refreshOrders, useOnline } from '../lib/onlineSync'
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, Notice, PageHeader, Select, Spinner, Textarea, useUi } from '../components/ui'
 
 type Tab = 'todo' | 'approved' | 'closed' | 'all'
@@ -95,7 +95,7 @@ export default function OnlineOrdersPage() {
 
 function Setup() {
   const s = useAppState()
-  const [v, setV] = useState(s.settings.onlineApiUrl ?? '')
+  const [v, setV] = useState(s.settings.onlineApiUrl ?? DEFAULT_API)
   const [err, setErr] = useState<string | null>(null)
   return (
     <div className="anim-rise max-w-2xl">
@@ -139,6 +139,8 @@ function Login() {
             try {
               await onlineLogin(pw)
               setPw('')
+              // Zgoda na powiadomienia systemowe o nowych zamówieniach (gdy SantaRoute jest w tle).
+              if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {})
             } catch (x) {
               setErr(x instanceof Error ? x.message : 'Nie udało się zalogować.')
             } finally {

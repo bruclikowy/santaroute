@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import clsx from 'clsx'
 import { BarChart3, CalendarDays, LayoutDashboard, Map, Route, Settings, Undo2, Users, PhoneCall, CheckCircle2, AlertCircle, Printer, Globe, Menu, X } from 'lucide-react'
 import { actions, store, useAppState } from '../lib/store'
@@ -26,9 +26,52 @@ export function Layout() {
   const s = useAppState()
   const { toast } = useUi()
   const loc = useLocation()
+  const navigate = useNavigate()
   const undoLabel = store.undoLabel
   const online = useOnline()
   const toDecide = online.orders.filter((o) => o.status === 'pending').length
+  // Powiadomienie o nowych zamówieniach do zatwierdzenia (komunikat na ekranie + licznik w tytule karty).
+  const seenPending = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    const pending = online.orders.filter((o) => o.status === 'pending')
+    if (seenPending.current === null) {
+      if (online.lastSync) seenPending.current = new Set(pending.map((o) => o.id))
+      return
+    }
+    const fresh = pending.filter((o) => !seenPending.current!.has(o.id))
+    pending.forEach((o) => seenPending.current!.add(o.id))
+    if (fresh.length) {
+      const o = fresh[0]
+      toast({
+        tone: 'info',
+        text: fresh.length === 1 ? `Nowe zamówienie ${o.number}: ${o.data.lastName}, ${o.data.city} – czeka na zatwierdzenie.` : `Nowe zamówienia online: ${fresh.length} – czekają na zatwierdzenie.`,
+        action: { label: 'Pokaż', run: () => navigate('/zamowienia') },
+      })
+      if (document.visibilityState !== 'visible') {
+        document.title = `(${pending.length}) SantaRoute — planowanie tras Mikołajów`
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            const n = new Notification('Nowe zamówienie – SantaRoute', {
+              body: fresh.length === 1 ? `${o.number}: ${o.data.lastName}, ${o.data.city}. Zatwierdzić?` : `${fresh.length} nowe zamówienia czekają na zatwierdzenie.`,
+              tag: 'santaroute-zamowienia',
+            })
+            n.onclick = () => {
+              window.focus()
+              navigate('/zamowienia')
+              n.close()
+            }
+          } catch {
+            /* np. telefon bez obsługi powiadomień ze strony */
+          }
+        }
+      }
+    }
+  }, [online.orders, online.lastSync])
+  useEffect(() => {
+    const onVis = () => document.visibilityState === 'visible' && (document.title = 'SantaRoute — planowanie tras Mikołajów')
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
   const dates = [...new Set(s.visits.map((v) => v.date))].sort()
   const [menuOpen, setMenuOpen] = useState(false)
   useEffect(() => {

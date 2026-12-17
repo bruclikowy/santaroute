@@ -5,6 +5,10 @@ import { applyOrders, loadSession, OnlineError, onlineApi, saveSession, type Onl
 
 const POLL_MS = 60_000
 
+/** Adres serwera zamówień wbudowany przy budowaniu (Cloudflare / GitHub Pages). */
+export const DEFAULT_API: string = import.meta.env.VITE_DEFAULT_API || ''
+const DEFAULT_APPLIED = 'santaroute:api-default'
+
 type State = {
   session: OnlineSession | null
   orders: OnlineOrder[]
@@ -94,13 +98,19 @@ export function OnlineSync() {
   const o = useOnline()
   const url = s.settings.onlineApiUrl
   useEffect(() => {
+    // Pierwsze uruchomienie: połącz się sam z serwerem zamówień (koordynator może potem zmienić adres).
+    if (!url && DEFAULT_API && localStorage.getItem(DEFAULT_APPLIED) !== DEFAULT_API) {
+      localStorage.setItem(DEFAULT_APPLIED, DEFAULT_API)
+      store.update((st) => ({ ...st, settings: { ...st.settings, onlineApiUrl: DEFAULT_API } }))
+    }
+  }, [url])
+  useEffect(() => {
     const sess = loadSession(url)
     set({ session: sess, ...(sess ? {} : { orders: [] }) })
     if (!sess) return
     refreshOrders()
-    const t = setInterval(() => {
-      if (document.visibilityState === 'visible') refreshOrders()
-    }, POLL_MS)
+    // Odświeżaj też w tle (inna karta / zminimalizowane okno), żeby nowe zamówienie od razu dało powiadomienie.
+    const t = setInterval(() => refreshOrders(), POLL_MS)
     const onVis = () => document.visibilityState === 'visible' && refreshOrders()
     document.addEventListener('visibilitychange', onVis)
     return () => {

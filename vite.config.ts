@@ -31,8 +31,12 @@ function csp(): Plugin {
 }
 
 // base './' => działa pod dowolną ścieżką (GitHub Pages: /<repo>/)
+// Domyślny adres API (gdy podano dokładny adres bez *): SantaRoute łączy się sam, bez wpisywania.
+const DEFAULT_API = ONLINE_API_ORIGIN.includes('*') ? '' : ONLINE_API_ORIGIN
+
 export default defineConfig({
   base: './',
+  define: { 'import.meta.env.VITE_DEFAULT_API': JSON.stringify(DEFAULT_API) },
   plugins: [react(), tailwindcss(), csp()],
   worker: { format: 'es' },
   build: { chunkSizeWarningLimit: 2500 },

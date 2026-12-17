@@ -230,7 +230,7 @@ statyczne, bez bazy). Wdrożenie: `npx wrangler login` (raz), potem `npm run dep
 Na Cloudflare działają też nagłówki bezpieczeństwa z `public/_headers`.
 
 **Zapas: GitHub Pages** – każdy push do gałęzi `main` uruchamia `.github/workflows/deploy.yml`: testy,
-budowanie i publikację na `https://bruclikowy.github.io/santaroute/`. Gdyby Cloudflare nie działał, ten adres
+budowanie i publikację na `https://bruclikowy.github.io/santaroute/` (adres serwera zamówień: zmienna repozytorium `ONLINE_API_ORIGIN`). Gdyby Cloudflare nie działał, ten adres
 zostaje. Dane w przeglądarce są osobne dla każdego adresu – przenieś je kopią zapasową
 (Wydruki i eksport → „Kopia zapasowa wszystkich danych”, potem Ustawienia → „Wczytaj kopię zapasową” pod nowym adresem).
 
